@@ -1224,7 +1224,7 @@ export class Game {
 
     enemy.hp -= dmg;
     this.damageDealt += dmg;
-    enemy.flash();
+    enemy.flash(this);
 
     if (!opts.dot && !opts.silent) {
       const kind = opts.crit ? 'crit' : opts.graze ? 'graze' : elMult > 1 ? 'strong' : elMult < 1 ? 'weak' : '';

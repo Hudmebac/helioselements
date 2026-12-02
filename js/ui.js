@@ -27,6 +27,14 @@ const threatPips = (n) => `<span class="threat-pips" aria-label="Threat ${n} of 
 
 const arenaGlyph = (shape) => ({ circle: '●', octagon: '⬣', hexagon: '⬢', oval: '⬭', square: '■' }[shape] || '◇');
 
+/* Which way the canopy must turn to face a point: ◄ left, ► right, ⟲ behind. */
+const cockpitBearing = (p, pos) => {
+  let diff = Math.atan2(pos.x - p.pos.x, pos.z - p.pos.z) - p.lookYaw;
+  while (diff > Math.PI) diff -= Math.PI * 2;
+  while (diff < -Math.PI) diff += Math.PI * 2;
+  return Math.abs(diff) > 2.35 ? '⟲' : diff > 0 ? '◄' : '►';
+};
+
 export class UI {
   constructor({ game, audio, engine, save }) {
     this.game = game;
@@ -65,6 +73,7 @@ export class UI {
           <div class="dash-main">
             <div class="dash-readout"><span>◉ SOLAR COCKPIT · CANOPY SEALED</span><b id="cockpit-element">EMBER</b></div>
             <div class="dash-optics" id="cockpit-optics">◎ NO LOCK · +20% RANGE · +10% CRIT</div>
+            <div class="dash-threat" id="cockpit-threat">CANOPY CLEAR</div>
             <div class="dash-controls">
               <span class="dash-control"><i>A</i><i>D</i><em>YAW</em></span>
               <span class="dash-control"><i>W</i><i>S</i><em>THRUST</em></span>
@@ -585,6 +594,7 @@ export class UI {
       cockpitElement: document.getElementById('cockpit-element'),
       cockpitOptics: document.getElementById('cockpit-optics'),
       cockpitReticle: document.querySelector('.cockpit-reticle'),
+      cockpitThreat: document.getElementById('cockpit-threat'),
       phase: document.getElementById('hud-phase'),
       best: document.getElementById('hud-best'),
       bossWrap: document.getElementById('boss-wrap'),
@@ -687,6 +697,56 @@ export class UI {
       });
     }
     this._barsShown = false;
+  }
+
+  /* The canopy only shows the front arc, so the dash names the nearest thing
+     outside the reticle: which way to turn and how far it is. In the Lanes it
+     falls back to the closest Rift Gate, and with the air clear it points at
+     whatever the mode is about. */
+  _cockpitThreat(game) {
+    const p = game.player;
+    if (!p) return { text: 'CANOPY CLEAR', warn: false };
+    const dist = (pos) => Math.hypot(pos.x - p.pos.x, pos.z - p.pos.z);
+    const line = (name, pos, pct) => name + ' ' + cockpitBearing(p, pos) + ' · '
+      + Math.round(dist(pos)) + 'm' + (pct == null ? '' : ' · ' + pct + '%');
+    const pctOf = (o) => Math.max(0, Math.round((o.hp / o.maxHp) * 100));
+
+    let near = null, nd = 22;
+    for (const e of game.enemies.list) {
+      if (e.dead || e.invisible) continue;
+      const d = dist(e.pos);
+      if (d < nd) { nd = d; near = e; }
+    }
+    if (near) {
+      const m = Math.round(nd) + 'm';
+      if (p.cockpitLocked) return { text: 'TARGET · ' + m, warn: false };
+      return { text: cockpitBearing(p, near.pos) + ' TURN · ' + m, warn: true };
+    }
+
+    let gate = null, gd = 45;
+    for (const g of game.structures?.gates || []) {
+      if (!g.alive) continue;
+      const d = dist(g.pos);
+      if (d < gd) { gd = d; gate = g; }
+    }
+    if (gate) return { text: line('GATE', gate.pos, pctOf(gate)), warn: true };
+
+    if (game.mode === 'escort' && game.caravan?.alive) {
+      return { text: line('RELIQUARY', game.caravan.pos, pctOf(game.caravan)), warn: false };
+    }
+    if (game.mode === 'ritual' && game.ritual) {
+      let shrine = null, sd = 60;
+      for (const s of game.ritual.shrines) {
+        if (s.sealed) continue;
+        const d = dist(s.pos);
+        if (d < sd) { sd = d; shrine = s; }
+      }
+      if (shrine) return { text: line('CIRCLE', shrine.pos, Math.round(shrine.charge * 100)), warn: false };
+    }
+    if (game.structures?.core?.alive) {
+      return { text: line('CORE', game.structures.core.pos, pctOf(game.structures.core)), warn: false };
+    }
+    return { text: 'CANOPY CLEAR', warn: false };
   }
 
   updateWorldBars(game) {
@@ -2391,6 +2451,11 @@ export class UI {
       const optics = locked ? '◎ LOCK · +20% RANGE · +10% CRIT' : '◎ NO LOCK · +20% RANGE · +10% CRIT';
       if (this.el.cockpitOptics.textContent !== optics) this.el.cockpitOptics.textContent = optics;
       this.el.cockpitOptics.classList.toggle('locked', locked);
+    }
+    if (this.el.cockpitThreat && game.viewMode === 'first') {
+      const threat = this._cockpitThreat(game);
+      if (this.el.cockpitThreat.textContent !== threat.text) this.el.cockpitThreat.textContent = threat.text;
+      this.el.cockpitThreat.classList.toggle('warn', threat.warn);
     }
     this.el.level.textContent = 'LV ' + game.level;
 

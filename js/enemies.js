@@ -200,6 +200,8 @@ export class Enemy {
     this.vx = 0;
     this.vz = 0;
     this.flashT = 0;
+    this.flashPower = 0;
+    this.flashPeak = 0;
     this.spawnT = 0.45;
     this.phase = Math.random() * 6.28;
     this.bob = 0;
@@ -789,9 +791,20 @@ export class Enemy {
     this.knock.addScaledVector(dir, power * resist);
   }
 
-  flash() {
+  /* A hit flash marks the hit; it must not erase the model. Sustained fire
+     used to pin every enemy at one bright emissive value, bleaching the shell
+     and swallowing the tracer over it. The flash now decays from a capped
+     peak that softens on close targets — the ones the cockpit sees largest. */
+  flash(game) {
     this.flashT = 0.09;
-    this.bodyMat.emissiveIntensity = 3.4;
+    const cam = game?.engine?.camera;
+    let near = 0;
+    if (cam) {
+      const d = Math.hypot(cam.position.x - this.pos.x, cam.position.z - this.pos.z);
+      near = Math.max(0, Math.min(1, (16 - d) / 12));
+    }
+    this.flashPeak = 1.5 - near * 0.9;
+    this.flashPower = Math.min(1, this.flashPower + 0.55);
   }
 
   update(dt, game) {
@@ -821,9 +834,15 @@ export class Enemy {
     }
 
     if (this.slow.until > 0) this.slow.until -= dt;
-    if (this.flashT > 0) {
-      this.flashT -= dt;
-      if (this.flashT <= 0) this.bodyMat.emissiveIntensity = this.isBoss && this.enraged ? this.baseEmissive * 2 : this.baseEmissive;
+    if (this.flashT > 0 || this.flashPower > 0) {
+      this.flashT = Math.max(0, this.flashT - dt);
+      this.flashPower = Math.max(0, this.flashPower - dt * 8);
+      // A mechanic wind-up owns the glow while it telegraphs; the hit flash
+      // must not dim that warning, so it only writes when no wind-up is active.
+      if (this.mechanicWind <= 0) {
+        const baseline = this.isBoss && this.enraged ? this.baseEmissive * 2 : this.baseEmissive;
+        this.bodyMat.emissiveIntensity = baseline + this.flashPeak * this.flashPower;
+      }
     }
     if (this.caravanWind > 0) this.bodyMat.emissiveIntensity = this.baseEmissive * 3.2;
 
@@ -1231,7 +1250,7 @@ export class Enemy {
     } else if (kind === 'mend') {
       const before = this.hp;
       this.hp = Math.min(this.maxHp, this.hp + this.maxHp * 0.12);
-      this.flash();
+      this.flash(game);
       game.fx.ring(this.pos, this.glow, { r0: 0.6, r1: 7, life: 0.7, opacity: 0.8 });
       game.fx.burst(new THREE.Vector3(this.pos.x, 1.2, this.pos.z), this.glow, { count: 34, speed: 5, size: 0.28, life: 0.8, up: 4 });
       if (this.hp > before) game.ui?.toast(this.name + ' MENDS · ' + Math.round(this.hp) + ' / ' + Math.round(this.maxHp), this.elementMeta?.css || this.type.css);

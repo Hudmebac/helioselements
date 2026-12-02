@@ -306,6 +306,15 @@ The **Play** button at the top of this README points at the game, and `/site/` r
 ## Changelog
 
 <details open>
+<summary><b>v1.13.2 — Clear Glass</b></summary>
+
+- **Hit flashes no longer bleach the model:** the flash used to pin an enemy at one bright emissive value for its whole duration, turning it white under sustained fire and hiding the tracer. It now peaks briefly, decays, and softens on close targets.
+- **A steadier cockpit lock:** the gunsight still acquires inside 52°, but a target already under the guns is held out to 60°, so a strafing enemy no longer breaks the lock between shots.
+- **The dash names the threat:** the cockpit now prints which way to turn and how far the nearest enemy is outside the reticle, and in the Lanes it falls back to the closest Rift Gate and its integrity.
+
+</details>
+
+<details>
 <summary><b>v1.13.1 — The Canopy Sight</b></summary>
 
 - **The cockpit fires where you look:** auto-aim used to lock enemies anywhere around the guardian, so first-person tracers left 130° or more off-screen and the guns looked silent. The gunsight now acquires only what is inside a 52° cone out to 24 units, holds fire when the reticle is empty, and fires from the canopy's sight line instead of the hidden body.

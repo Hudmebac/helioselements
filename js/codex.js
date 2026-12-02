@@ -419,6 +419,16 @@ export const FAQ = [
    ------------------------------------------------------------ */
 export const CHANGELOG = [
   {
+    version: '1.13.2',
+    date: '2026-11-26',
+    title: 'Clear Glass',
+    items: [
+      'Hit flashes no longer bleach an enemy white under sustained fire. The old flash pinned the whole body at one bright emissive value for its whole duration; it now peaks briefly, decays, and softens on close targets so the shell and the tracer over it stay readable.',
+      'The cockpit acquires at 52° but holds a target it already has out to 60°, so a strafing enemy no longer breaks the lock between shots and forces the pilot to chase it with the whole canopy.',
+      'The cockpit dash now names the nearest threat outside the reticle — which way to turn and how far — and falls back to the closest Rift Gate and its remaining integrity in the Lanes. CANOPY CLEAR means nothing is within 22 units.',
+    ],
+  },
+  {
     version: '1.13.1',
     date: '2026-11-24',
     title: 'The Canopy Sight',

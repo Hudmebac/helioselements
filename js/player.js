@@ -15,6 +15,7 @@ const FIRST_PERSON_TURN = 2.6;
    lands. The sealed canopy pays for the missing strafe with its optics:
    longer reach and a steadier firing solution. */
 const COCKPIT_LOCK_CONE = 0.62;      // cos ≈ 52° either side of the reticle
+const COCKPIT_HOLD_CONE = 0.5;       // a locked target is kept out to ≈ 60°
 const COCKPIT_LOCK_RANGE = 24;
 const COCKPIT_RANGE_BONUS = 1.2;
 const COCKPIT_CRIT_BONUS = 0.1;
@@ -851,10 +852,28 @@ export class Player {
 
   /* True when an enemy sits inside the cockpit's gunsight cone. The canopy
      can turn freely; the guns only answer what is in front of the glass. */
-  _inCockpitSight(e) {
+  _inCockpitSight(e, minDot = COCKPIT_LOCK_CONE) {
     const dx = e.pos.x - this.pos.x, dz = e.pos.z - this.pos.z;
     const d = Math.hypot(dx, dz) || 1;
-    return (dx * this._sightX + dz * this._sightZ) / d >= COCKPIT_LOCK_CONE;
+    return (dx * this._sightX + dz * this._sightZ) / d >= minDot;
+  }
+
+  /* The cone acquires at 52°, but a target already under the guns is held a
+     little wider (60°) so a strafing enemy no longer breaks the lock between
+     shots and forces the pilot to chase it with the whole canopy. */
+  _cockpitTarget() {
+    let target = this.game.enemies.nearest(this.pos, COCKPIT_LOCK_RANGE, this._sightTest)
+      || this._cockpitGateTarget();
+    if (!target) {
+      const held = this._cockpitHeld;
+      if (held && !held.dead && held.alive !== false && !held.invisible
+        && Math.hypot(held.pos.x - this.pos.x, held.pos.z - this.pos.z) <= COCKPIT_LOCK_RANGE
+        && this._inCockpitSight(held, COCKPIT_HOLD_CONE)) {
+        target = held;
+      }
+    }
+    this._cockpitHeld = target;
+    return target;
   }
 
   /* A lane gate is a target too, but the cockpit still only answers one that
@@ -960,7 +979,7 @@ export class Player {
     this._sightX = Math.sin(this.lookYaw);
     this._sightZ = Math.cos(this.lookYaw);
     const target = firstPerson
-      ? (this.game.enemies.nearest(this.pos, COCKPIT_LOCK_RANGE, this._sightTest) || this._cockpitGateTarget())
+      ? this._cockpitTarget()
       : (this.game.enemies.nearest(this.pos, 17) || this.game.structures?.gateTarget?.(this.pos, 17) || null);
     this.cockpitLocked = firstPerson && !!target;
     if (target) {
@@ -1005,7 +1024,7 @@ export class Player {
         // already shooting when there is a choice — and aims at it itself, so
         // the two weapons cover different sides of the crowd.
         const tgt = firstPerson
-          ? (this.game.enemies.nearest(this.pos, COCKPIT_LOCK_RANGE, this._sightTest) || this._cockpitGateTarget())
+          ? this._cockpitTarget()
           : (this.game.enemies.nearest(this.pos, 15, e => e !== target)
             || this.game.enemies.nearest(this.pos, 15)
             || this.game.structures?.gateTarget?.(this.pos, 15) || null);

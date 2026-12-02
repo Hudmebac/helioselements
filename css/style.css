@@ -1371,6 +1371,8 @@ body.view-first #grain { opacity: .17; }
 .dash-readout b { color: var(--gold-hi); font-size: 9px; letter-spacing: .14em; }
 .dash-optics { font-size: 7px; font-weight: 700; letter-spacing: .16em; color: var(--muted); }
 .dash-optics.locked { color: var(--gold-hi); }
+.dash-threat { font-size: 7px; font-weight: 700; letter-spacing: .16em; color: var(--muted); }
+.dash-threat.warn { color: #ffcf7a; }
 .dash-controls { display: flex; align-items: center; justify-content: center; gap: 16px; }
 .dash-control { display: flex; align-items: center; gap: 4px; }
 .dash-control i {
