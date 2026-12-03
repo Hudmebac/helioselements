@@ -9,6 +9,7 @@ import { Game } from './game.js';
 import { UI } from './ui.js';
 import { TouchControls } from './touch.js';
 import { loadSave, SANDBOX } from './store.js';
+import { CloudSaves } from './cloud.js';
 
 const boot = document.getElementById('boot');
 
@@ -41,6 +42,19 @@ try {
   const touch = new TouchControls(game);
   game.touch = touch;
   game.init();
+
+  // Cloud saves: a slot code, so the same guardian can continue in another
+  // tab or on another machine, with any live run riding along.
+  const cloud = new CloudSaves({ save, game, ui, sandbox: SANDBOX });
+  ui.cloud = cloud;
+  cloud.start();
+  if (cloud.linked) {
+    cloud.pull().then((slot) => {
+      if (!slot) return;
+      ui._applyCloudSave?.();
+      ui.toast('CLOUD SLOT ' + cloud.code + ' · SYNCED', '#8fe6ff');
+    });
+  }
 
   const unlockAudio = () => audio.unlock();
   window.addEventListener('pointerdown', unlockAudio);
@@ -77,7 +91,7 @@ try {
   });
 
   // handy for debugging from the console
-  window.__helios = { game, ui, engine, fx, audio, touch };
+  window.__helios = { game, ui, engine, fx, audio, touch, cloud };
 } catch (err) {
   fatal(err);
 }

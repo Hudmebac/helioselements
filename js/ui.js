@@ -14,6 +14,7 @@ import {
 } from './data.js';
 import { LORE, GUIDE } from './codex.js';
 import { saveText, importSave } from './store.js';
+import { normalizeCloudCode } from './cloud.js';
 
 const fmtTime = (s) => {
   const m = Math.floor(s / 60);
@@ -126,7 +127,7 @@ export class UI {
               <div class="def-pips" id="def-pips"></div>
             </div>
             <div class="bar core" id="core-bar"><i id="core-fill"></i></div>
-            <div class="core-guard" id="core-guard"><i>◉</i><span>AEGIS · +30% DMG · −25% TAKEN</span></div>
+            <div class="core-guard" id="core-guard"><i>◉</i><span>AEGIS · +30% DMG · −25% TAKEN · MENDING</span></div>
           </div>
           <div class="lane-strip" id="lane-strip"></div>
           <div class="objective-wrap" id="objective-wrap">
@@ -1081,6 +1082,30 @@ export class UI {
         break;
       case 'save-import-run':
         this._importText(document.getElementById('save-import-text')?.value || '');
+        break;
+      case 'cloud-new':
+        this._cloudNew();
+        break;
+      case 'cloud-link':
+        this._cloudLink();
+        break;
+      case 'cloud-copy':
+        this._cloudCopy();
+        break;
+      case 'cloud-push':
+        this._cloudPush();
+        break;
+      case 'cloud-pull':
+        this._cloudPull();
+        break;
+      case 'cloud-resume':
+        this._cloudResume();
+        break;
+      case 'cloud-forget':
+        this.cloud?.unlink();
+        this.audio.back();
+        this.toast('CLOUD SLOT FORGOTTEN · THE SAVE HERE IS UNTOUCHED', '#8fe6ff');
+        this._renderSettings();
         break;
       case 'view':
         this.game.cycleView(1);
@@ -2152,6 +2177,108 @@ export class UI {
   /* ============================================================
      SETTINGS
      ============================================================ */
+  /* ---------------- CLOUD SLOTS ---------------- */
+  async _cloudNew() {
+    const cloud = this.cloud;
+    if (!cloud) return;
+    cloud.link('');
+    const ok = await cloud.push();
+    if (ok) this.audio.confirm(); else this.audio.error();
+    this.toast(ok ? 'CLOUD SLOT ' + cloud.code + ' CREATED' : 'COULD NOT REACH THE CLOUD', ok ? '#8fe6a0' : '#ff8a52');
+    this._renderSettings();
+  }
+
+  async _cloudLink() {
+    const cloud = this.cloud;
+    if (!cloud) return;
+    const input = document.getElementById('cloud-code-input');
+    const code = normalizeCloudCode(input?.value || '');
+    if (!code) {
+      this.audio.error();
+      this.toast('THAT IS NOT A CLOUD CODE', '#ff8a52');
+      return;
+    }
+    cloud.link(code);
+    // Merge before pushing: linking must never overwrite a slot blind.
+    const slot = await cloud.pull();
+    const ok = await cloud.push();
+    this._applyCloudSave();
+    if (ok) this.audio.confirm(); else this.audio.error();
+    this.toast(ok ? (slot ? 'SLOT MERGED · ' + cloud.code : 'SLOT ' + cloud.code + ' LINKED') : 'COULD NOT REACH THE CLOUD', ok ? '#8fe6a0' : '#ff8a52');
+    this._renderSettings();
+  }
+
+  async _cloudCopy() {
+    const cloud = this.cloud;
+    if (!cloud?.code) return;
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(cloud.code);
+      ok = true;
+    } catch (e) { ok = false; }
+    if (!ok) {
+      const ta = document.createElement('textarea');
+      ta.value = cloud.code;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      ta.remove();
+    }
+    this.audio.ui();
+    this.toast(ok ? 'CLOUD CODE COPIED' : 'CLOUD CODE · ' + cloud.code, ok ? '#8fe6a0' : '#8fe6ff');
+  }
+
+  async _cloudPush() {
+    const cloud = this.cloud;
+    if (!cloud) return;
+    const ok = await cloud.push();
+    if (ok) this.audio.confirm(); else this.audio.error();
+    this.toast(ok ? 'PUSHED · ' + cloud.code : 'PUSH FAILED · ' + (cloud.lastError || 'NO SERVER'), ok ? '#8fe6a0' : '#ff8a52');
+    this._renderSettings();
+  }
+
+  async _cloudPull() {
+    const cloud = this.cloud;
+    if (!cloud) return;
+    const slot = await cloud.pull();
+    this._applyCloudSave();
+    if (slot) this.audio.confirm(); else this.audio.error();
+    this.toast(slot ? 'PULLED AND MERGED · ' + cloud.code : 'NOTHING IN THAT SLOT', slot ? '#8fe6a0' : '#ff8a52');
+    this._renderSettings();
+  }
+
+  async _cloudResume() {
+    const cloud = this.cloud;
+    if (!cloud) return;
+    const slot = await cloud.pull();
+    if (!slot?.run) {
+      this.audio.error();
+      this.toast('NO RUN WAITING IN THIS SLOT', '#ff8a52');
+      return;
+    }
+    this.closeSettings();
+    const ok = this.game.resumeRun(slot.run);
+    if (ok) {
+      this.audio.confirm();
+      this.toast('RUN RESTORED FROM THE CLOUD · WAVE ' + this.game.wave, '#8fe6ff');
+    } else {
+      this.audio.error();
+      this.toast('THAT RUN COULD NOT BE RESTORED', '#ff8a52');
+    }
+  }
+
+  /* The merge lands in the save object the game already holds; redraw what is
+     on screen so the new records appear at once. */
+  _applyCloudSave() {
+    this.save = this.game.save;
+    if (this.game.state === 'menu') {
+      this._syncBest?.();
+      this._renderDaily?.();
+    }
+  }
+
   /* ---------------- SAVE PORTABILITY ---------------- */
   _saveJson() {
     return saveText(this.game.save);
@@ -2225,6 +2352,15 @@ export class UI {
     const s = this.game.save.settings;
     const depth = menuDepth(this.game.save);
     const pct = (v) => Math.round(v * 100);
+    const cloud = this.cloud;
+    const cloudAt = cloud?.at ? new Date(cloud.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+    const cloudLine = !cloud
+      ? 'Cloud saves are not available in this build.'
+      : !cloud.linked
+        ? 'Not linked. A slot carries this guardian and any live run to another tab.'
+        : cloud.status === 'error'
+          ? 'Sync failed · ' + (cloud.lastError || 'the server did not answer')
+          : cloudAt ? 'Synced ' + cloudAt : 'Linked, not synced yet';
     body.innerHTML = `
       <div class="settings-subhead">Audio</div>
       <div class="settings-row">
@@ -2312,6 +2448,29 @@ export class UI {
         </div>
       </div>
       <input type="file" id="save-file-input" accept="application/json,.json,.txt" hidden>
+
+      <div class="settings-subhead">Cloud saves</div>
+      <p class="settings-note">A slot is one short code. Enter it in another tab or another machine and the guardian, the records and a run in progress travel with it — no account, no email.</p>
+      <div class="cloud-card${cloud?.linked ? ' on' : ''}">
+        ${cloud?.linked ? `
+          <div class="cloud-row">
+            <code class="cloud-code" id="cloud-code">${cloud.code}</code>
+            <button class="btn small" data-act="cloud-copy">Copy</button>
+            <button class="btn small" data-act="cloud-forget">Forget</button>
+          </div>
+          <div class="cloud-meta">${cloudLine}</div>
+          <div class="seg cloud-actions">
+            <button data-act="cloud-push">Push now</button>
+            <button data-act="cloud-pull">Pull now</button>
+            <button data-act="cloud-resume">Resume cloud run</button>
+          </div>` : `
+          <div class="cloud-row">
+            <input class="cloud-input" id="cloud-code-input" maxlength="14" placeholder="PASTE A CODE" spellcheck="false" autocomplete="off">
+            <button class="btn small" data-act="cloud-link">Link</button>
+            <button class="btn small" data-act="cloud-new">New slot</button>
+          </div>
+          <div class="cloud-meta">${cloudLine}</div>`}
+      </div>
 
       <div class="settings-subhead">Story</div>
       <div class="settings-row">

@@ -518,11 +518,130 @@ export class Game {
     persist(this.save);
   }
 
+  /* ---------------- CLOUD HANDOFF ---------------- */
+  /* A run that can leave one tab and arrive in another. The snapshot is the
+     answer to "what does it take to keep playing?": the wave, the purse, the
+     build and the walls. The horde itself is rolled fresh on arrival. */
+  snapshotRun() {
+    if (!this.player || this.victory) return null;
+    if (!['playing', 'paused', 'levelup', 'relic', 'forge'].includes(this.state)) return null;
+    const p = this.player;
+    const relics = {};
+    for (const slot of ['signet', 'talisman', 'crown']) {
+      const eq = p.relics?.[slot];
+      if (eq?.id) relics[slot] = { id: eq.id, rank: eq.rank || 1 };
+    }
+    return {
+      v: 1,
+      at: Date.now(),
+      mode: this.mode,
+      form: this.starterKey,
+      difficulty: this.difficulty,
+      skillRun: this.skillRun,
+      pacts: { ...this.pacts },
+      daily: this.dailyDate || null,
+      wave: this.wave,
+      hp: Math.round(p.hp),
+      shield: Math.round(p.stats.shield),
+      level: this.level,
+      xp: Math.round(this.xp),
+      xpNeed: Math.round(this.xpNeed || 0),
+      kills: this.kills,
+      essence: Math.round(this.essenceTotal),
+      shards: this.shards,
+      time: Math.round(this.runTime),
+      damage: Math.round(this.damageDealt),
+      bonusWaves: this.bonusWaves || 0,
+      boons: (this.boons || []).map(c => c.id).filter(Boolean),
+      relics,
+      weapon: { rank: p.weaponRank || 1, rarity: p.weaponRarity || 'common', boost: p.weaponBoost || 1 },
+      sidearm: p.sideWeaponKey
+        ? { key: p.sideWeaponKey, rank: p.sideWeaponRank || 1, rarity: p.sideWeaponRarity || 'common', boost: p.sideWeaponBoost || 1 }
+        : null,
+      ward: p.ward ? { key: p.ward.key, rank: p.ward.rank || 1 } : null,
+      towers: (this.structures?.defenses || [])
+        .filter(d => d.alive && d.type?.key)
+        .map(d => ({ key: d.type.key, rank: d.rank || 1, hp: Math.round(d.hp) })),
+      core: this.structures?.core ? Math.round(this.structures.core.hp) : null,
+    };
+  }
+
+  resumeRun(snap) {
+    if (!snap || snap.v !== 1 || !snap.form || !MODES[snap.mode]) return false;
+    this.save.difficulty = normalizeDifficulty(snap.difficulty || 'solar');
+    this.start(snap.form, snap.mode, { daily: !!snap.daily });
+    const p = this.player;
+    if (!p) return false;
+
+    // Boons and relics first: they move maximum health, so vitals come after.
+    for (const id of snap.boons || []) this.applyBoon({ id, kind: 'boon', css: '#ffd98a', name: id });
+    for (const slot of Object.keys(snap.relics || {})) {
+      const eq = snap.relics[slot];
+      if (eq?.id) p.relics[slot] = { id: eq.id, rank: eq.rank || 1 };
+    }
+    p.syncRelicVitals();
+    if (snap.weapon) {
+      p.weaponRank = snap.weapon.rank || 1;
+      p.weaponRarity = snap.weapon.rarity || 'common';
+      p.weaponBoost = snap.weapon.boost || 1;
+    }
+    if (snap.sidearm?.key && this.equipSidearm(snap.sidearm.key)) {
+      p.sideWeaponRank = snap.sidearm.rank || 1;
+      p.sideWeaponRarity = snap.sidearm.rarity || 'common';
+      p.sideWeaponBoost = snap.sidearm.boost || 1;
+    }
+    if (snap.ward?.key) p.setWard(snap.ward.key, snap.ward.rank || 1);
+
+    this.level = Math.max(1, Math.round(snap.level) || 1);
+    this.xp = Math.max(0, Math.round(snap.xp) || 0);
+    this.xpNeed = Math.max(1, Math.round(snap.xpNeed) || xpToNext(this.level, this.wave));
+    this.kills = Math.max(0, Math.round(snap.kills) || 0);
+    this.essenceTotal = Math.max(0, snap.essence || 0);
+    this.shards = Math.max(0, Math.round(snap.shards) || 0);
+    this.runTime = Math.max(0, snap.time || 0);
+    this.damageDealt = Math.max(0, snap.damage || 0);
+    this.bonusWaves = Math.max(0, Math.round(snap.bonusWaves) || 0);
+    p.stats.hp = Math.max(1, Math.min(p.maxHp, snap.hp || p.maxHp));
+    p.stats.shield = Math.max(0, Math.min(p.stats.maxShield, snap.shield || 0));
+
+    if (this.structures) {
+      if (typeof snap.core === 'number') {
+        this.structures.core.hp = Math.max(1, Math.min(this.structures.core.maxHp, snap.core));
+      }
+      for (const tower of snap.towers || []) {
+        const d = this.structures.build(tower.key);
+        if (!d) continue;
+        d.rank = Math.max(1, Math.round(tower.rank) || 1);
+        d.hp = Math.max(1, Math.min(d.maxHp || d.hp, tower.hp || d.hp));
+      }
+    }
+
+    // A daily keeps its plan: replay the seeded draws up to the resumed wave so
+    // the horde arriving here is the same horde the first tab would have met.
+    const wave = Math.max(1, Math.round(snap.wave) || 1);
+    if (this.dailyDate && this.waveRng) {
+      for (let w = 1; w < wave; w++) {
+        buildWave(w, this.pacts, this.difficultyMeta(), null, null, this.waveRng);
+      }
+    }
+    this.wave = wave;
+    this.phase = 'ready';
+    this.readyTimer = READY_DELAY;
+    this.wavePlan = null;
+    this.spawnQueue = [];
+    this.waveClock = 0;
+    this.ui.updateHud(this);
+    this.ui.refreshForge?.(this);
+    this.ui.toast('RUN RESTORED · WAVE ' + this.wave + ' · ' + Math.ceil(p.hp) + ' HP', '#8fe6ff');
+    return true;
+  }
+
   teardownRun() {
     this.runId++;
     this.ui?.hideRelic();
     this.pendingRelicDrafts = [];
     this.relicDraft = null;
+
     if (this.vault) {
       this.vault.clear();
       this.vault = null;
@@ -1112,6 +1231,10 @@ export class Game {
     this.coreGuard = Math.hypot(p.pos.x - core.pos.x, p.pos.z - core.pos.z) <= SIEGE.aegisRadius;
     this.coreLastLight = core.hp / core.maxHp <= SIEGE.lastLightPct;
     if (this.coreGuard && this.coreLastLight) p.gainCharge(SIEGE.lastLightCharge * dt);
+    // Holding the Aegis mends the guardian. Standing in the breach was the only
+    // way to keep the horde off the core, and it used to be a one-way trade:
+    // every wave cost health the run never got back.
+    if (this.coreGuard && p.hp < p.maxHp) p.heal(p.maxHp * SIEGE.aegisMend * dt, true);
 
     // A wounded Sunforge pushes back. The rebuke is deliberately on a long
     // cadence: it buys a breath, not a second tower.

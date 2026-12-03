@@ -419,6 +419,16 @@ export const FAQ = [
    ------------------------------------------------------------ */
 export const CHANGELOG = [
   {
+    version: '1.15.0',
+    date: '2026-12-03',
+    title: 'The Aegis Mends',
+    items: [
+      'Holding the core now mends the guardian. Playing the Daily Dawn by hand showed the trade plainly: standing in the breach was the only way to keep the horde off the Sunforge, and it cost health the run never got back, while running away kept the guardian alive and left the core to die. The Aegis now restores 5% of maximum health a second — about six at 120 — so defending is a loop instead of a slow one-way trade. It is not free: a surrounded guardian still loses more than it mends.',
+      'Cloud saves are a code, not an account. Settings → Cloud saves creates a slot code that keeps the guardian on the server, and the same code in another tab or another machine brings it back. Linking merges before it writes, so a typed code can never blind-overwrite a slot, and forgetting a slot leaves the save in the browser untouched.',
+      'A run can carry across tabs. The slot keeps a resume snapshot of the live run — wave, health, level and draft, weapon ranks, relics, second arm, ward, towers, core integrity and seed — and Resume cloud run rebuilds it in the other tab. A Daily Dawn replays its seeded stream up to the resumed wave, so the horde arriving there is the horde the first tab would have met; the bodies, the shots and any open draft are rolled fresh.',
+    ],
+  },
+  {
     version: '1.14.0',
     date: '2026-12-03',
     title: 'The Daily Dawn',

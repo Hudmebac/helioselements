@@ -3,7 +3,7 @@
    Elements, fusions, enemies, boons and wave composition.
    ============================================================ */
 
-export const VERSION = '1.14.0';
+export const VERSION = '1.15.0';
 
 /* Three camera stops, from the whole ring to the guardian's own eyes. */
 export const CAMERA_VIEWS = [
@@ -1386,6 +1386,10 @@ export const SIEGE = {
   aegisSlow: 0.32,
   aegisDamage: 0.3,
   aegisDr: 0.25,
+  /* The Aegis mends as well as hardens. Holding the core is the one place the
+     guardian can trade blows and come back from it, so defending is a loop
+     instead of a slow death. */
+  aegisMend: 0.05,
   breachRadius: 11,
   coreRegen: 0.55,
   coreRegenDelay: 6,

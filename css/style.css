@@ -1028,6 +1028,32 @@
 .save-import textarea:focus { border-color: rgba(245, 194, 107, .5); }
 .save-import-foot { display: flex; align-items: center; gap: 12px; }
 .save-import-foot .settings-note { margin: 0; flex: 1; }
+
+/* Cloud slot — one code, copied between tabs and machines */
+.cloud-card {
+  margin: 10px 0 16px; padding: 12px 14px; border-radius: var(--r-sm);
+  background: rgba(0, 0, 0, .26); border: 1px solid var(--line-soft);
+  display: grid; gap: 10px;
+}
+.cloud-card.on { border-color: rgba(245, 194, 107, .34); background: rgba(245, 194, 107, .05); }
+.cloud-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cloud-code {
+  flex: 1; min-width: 190px; padding: 7px 10px; border-radius: 8px;
+  background: rgba(0, 0, 0, .38); border: 1px solid rgba(255, 255, 255, .09);
+  color: var(--gold); font: 12px/1 var(--font-mono, ui-monospace, monospace);
+  letter-spacing: .22em;
+}
+.cloud-input {
+  flex: 1; min-width: 190px; padding: 8px 10px; border-radius: 8px;
+  background: rgba(0, 0, 0, .34); border: 1px solid rgba(255, 255, 255, .1);
+  color: var(--text); font: 11px/1 var(--font-mono, ui-monospace, monospace);
+  letter-spacing: .18em; text-transform: uppercase; outline: none;
+}
+.cloud-input::placeholder { color: var(--faint); letter-spacing: .12em; }
+.cloud-input:focus { border-color: rgba(245, 194, 107, .5); }
+.cloud-meta { font-size: 10px; letter-spacing: .04em; color: var(--faint); }
+.cloud-card.on .cloud-meta { color: rgba(245, 194, 107, .72); }
+.cloud-actions { flex-wrap: wrap; }
 .theme-seg { flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
 .theme-seg button { min-width: 54px; }
 

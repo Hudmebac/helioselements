@@ -1,6 +1,6 @@
 <div align="center">
 
-<sub>B R O W S E R &nbsp; R O G U E L I T E &nbsp; · &nbsp; v 1 . 14 . 0</sub>
+<sub>B R O W S E R &nbsp; R O G U E L I T E &nbsp; · &nbsp; v 1 . 15 . 0</sub>
 
 # ☀ HELIOS ELEMENTS
 
@@ -15,7 +15,7 @@ One tab, no install, no account — a 3D roguelite that runs where you already a
 
 <br/>
 
-<img src="https://img.shields.io/badge/version-1.14.0-f5c26b?style=flat-square&labelColor=141726" alt="version 1.14.0">
+<img src="https://img.shields.io/badge/version-1.15.0-f5c26b?style=flat-square&labelColor=141726" alt="version 1.15.0">
 <img src="https://img.shields.io/badge/touch-ready-67ecff?style=flat-square&labelColor=141726" alt="touch ready">
 <img src="https://img.shields.io/badge/modes-8-67ecff?style=flat-square&labelColor=141726" alt="8 modes">
 <img src="https://img.shields.io/badge/engine-Three.js-8a5cff?style=flat-square&labelColor=141726" alt="Three.js">
@@ -119,6 +119,8 @@ Elements beat the two that follow them around the wheel and are **weak to the tw
 </table>
 
 **The Daily Dawn** is one seeded Sunforge Siege a day. The horde's plan — the enemy mix, the elites, the lane, the level bonus and the mini-boss rotation — is drawn from today's date on its own seeded stream, so every guardian who plays today meets the same waves in the same order, whatever the frame rate. It pays **×1.25** sunmarks, keeps today's best wave beside its seed, and **Descend Again** retries the same seed. A normal run still rolls its waves live, and particles, jitter and hit rolls are never seeded: the plan is shared, not the fight.
+
+**Cloud saves** are a code, not an account. **Settings → Cloud saves** creates a slot code; type the same code in another tab or another machine and the guardian, its records and a run in progress travel with it. Linking a slot merges both sides first — every record takes the better one — and only then writes back, so linking can never blind-overwrite a slot. While a run is live the slot is refreshed every few seconds, and **Resume cloud run** restores it at the wave it reached; a daily replays its seed up to that wave, so the horde that arrives is the horde the first tab would have met.
 
 Four difficulties (**Kindled → Solar → Umbral → Hardcore**) restack the horde, your purse and the objective timers. **Eclipse Pacts** add up to twenty more ranks of self-inflicted grief for a richer dawn, and **Skill Runs** close the drafts entirely: no boons, no relics, only mastery — for 60% more sunmarks.
 
@@ -308,6 +310,15 @@ The **Play** button at the top of this README points at the game, and `/site/` r
 ## Changelog
 
 <details open>
+<summary><b>v1.15.0 — The Aegis Mends</b></summary>
+
+- **Holding the core now mends you.** Playing the Daily Dawn by hand made the trade plain: body-blocking the breach was the only way to keep the horde off the Sunforge, and it cost health the run never got back — two Solar runs fell at waves four and five with no way to recover — while kiting kept the guardian alive and left the core to die. Standing in the Aegis now restores **5% of maximum health a second** (6 HP a second at 120), so defending the core is a loop rather than a slow one-way trade. It is not free: a surrounded guardian still takes far more than it mends, and the ring only helps while the core is up. The Aegis pill now reads **MENDING**, measured at +6.1 HP a second inside the ring and 0 outside it.
+- **Cloud saves, by code.** **Settings → Cloud saves** creates a slot code that keeps a copy of the guardian on the server beside the game: no account, no email, no tracking. Enter the same code in another tab or on another machine and the guardian, the records and a run in progress come with it. Linking merges both sides before it writes — the better best wave, the better daily, every discovered relic and boon — so a typed code can never blind-overwrite a slot, and forgetting a slot leaves the save in the browser untouched.
+- **A run can carry across tabs.** The live run now travels with the slot as a resume snapshot: the wave, the health, the level and draft, the weapon and its ranks, the relics, the second arm and the ward, the towers and their health, the core's integrity and the seed. **Resume cloud run** rebuilds it in the other tab at the wave it reached. A Daily Dawn is rebuilt by replaying its seeded stream up to that wave, so the horde that arrives is the one the first tab would have met — verified against a control stream, which lands on the same draw. The horde itself, the projectiles and any draft in progress are rolled fresh, so a handoff is not a pause.
+
+</details>
+
+<details>
 <summary><b>v1.14.0 — The Daily Dawn</b></summary>
 
 - **One seeded siege a day:** the mission screen opens with the **Daily Dawn** — the date, its seed code, today's best wave and a button that starts the day's run. The wave planner draws its enemy mix, elites, lanes, level bonuses and mini-boss rotation from the date on a small seeded stream instead of the frame, so two guardians on the same date meet the same waves in the same order. Particles, enemy jitter, critical rolls and damage all stay live — the plan is shared, the fight is not.
@@ -572,7 +583,7 @@ The **Play** button at the top of this README points at the game, and `/site/` r
 
 ### Roadmap
 
-- [ ] Cloud saves
+- [x] Cloud saves
 - [x] Daily seed
 - [ ] Endless Descent
 - [ ] More wardens
@@ -581,6 +592,6 @@ The **Play** button at the top of this README points at the game, and `/site/` r
 <br/>
 
 **Built with** Three.js (MIT) · Cinzel & Inter (OFL) · everything else hand-built — renderer, audio synthesis, UI and lore.<br/>
-<sub>Helios Elements v1.14.0 · no install, no account, no telemetry.</sub>
+<sub>Helios Elements v1.15.0 · no install, no account, no telemetry.</sub>
 
 </div>
