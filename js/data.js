@@ -3,7 +3,7 @@
    Elements, fusions, enemies, boons and wave composition.
    ============================================================ */
 
-export const VERSION = '1.13.2';
+export const VERSION = '1.14.0';
 
 /* Three camera stops, from the whole ring to the guardian's own eyes. */
 export const CAMERA_VIEWS = [
@@ -241,11 +241,11 @@ export function countersOf(element) { return weakTo(element); }
 /* A wave carries one dominant element, with a smaller splash of others. This
    is the readable version of the wheel: the horde's colour and sigil tell you
    what its attacks will do before the first hit lands. */
-function pickEventElement(wave, difficulty, theme, bossElement = null) {
+function pickEventElement(wave, difficulty, theme, bossElement = null, rng = Math.random) {
   if (bossElement) return bossElement;
   const rank = difficulty?.rank || 0;
   const counters = theme ? countersOf(theme) : [];
-  if (counters.length && Math.random() < 0.45) {
+  if (counters.length && rng() < 0.45) {
     return counters[(wave + rank) % counters.length];
   }
   return ELEMENT_WHEEL[(Math.max(1, wave) - 1 + rank) % ELEMENT_WHEEL.length];
@@ -346,7 +346,7 @@ export const ENEMIES = {
     tell: 'It flickers brighter a heartbeat before it dives.',
   },
   brute: {
-    key: 'brute', name: 'Obsidian Brute', hp: 95, speed: 2.7, damage: 16, radius: 1.15,
+    key: 'brute', name: 'Obsidian Brute', hp: 95, speed: 2.7, damage: 14, radius: 1.15,
     xp: 5, color: 0x7c6a63, glow: 0xff9a4d, css: '#b08f7a', shape: 'brute', element: 'stone',
     desc: 'A walking wall of black stone. Slow, patient, and very hard to stagger.',
     role: 'Linebreaker', threat: 3,
@@ -410,7 +410,7 @@ export const ENEMIES = {
     tell: 'Plate seams glow and the ground ring tightens before the slam.',
   },
   boss: {
-    key: 'boss', name: 'Rift Warden', hp: 560, speed: 3.0, damage: 22, radius: 1.9,
+    key: 'boss', name: 'Rift Warden', hp: 560, speed: 3.0, damage: 19, radius: 1.9,
     xp: 30, color: 0xb44dff, glow: 0xff8af0, css: '#c879ff', shape: 'boss', boss: true, element: 'umbra',
     desc: 'A warden of the rift. Charges, volleys and calls the dark to its side.',
   },
@@ -614,18 +614,70 @@ export const REWARDS = [
 ];
 
 /* ------------------------------------------------------------
+   THE DAILY DAWN — one seeded siege each day.
+   The wave planner runs on its own seeded stream, so every
+   guardian who plays on the same date meets the same plan, in
+   the same order, instead of whatever the frame happened to roll.
+   ------------------------------------------------------------ */
+export const DAILY = {
+  id: 'daily',
+  name: 'Daily Dawn',
+  icon: '◷',
+  css: '#8fd8ff',
+  mode: 'siege',
+  markMult: 1.25,
+};
+
+/* Today's local date, the key the whole daily hangs from. */
+export function dailyDateKey(date = new Date()) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return y + '-' + m + '-' + d;
+}
+
+/* A stable 32-bit seed for a date: the same day always yields the same
+   number, on every machine and every browser. */
+export function dailySeed(key) {
+  let h = 2166136261;
+  for (let i = 0; i < key.length; i++) {
+    h ^= key.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+/* A small deterministic stream (mulberry32). Only the wave planner draws
+   from it, so particles, flashes and enemy jitter stay free. */
+export function seededRng(seed) {
+  let a = seed >>> 0;
+  return function rng() {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/* A short seed code for the mission card, the HUD and the results screen. */
+export function dailyCode(key) {
+  return dailySeed(key).toString(36).toUpperCase().padStart(7, '0').slice(0, 7);
+}
+
+/* ------------------------------------------------------------
    WAVE COMPOSITION
    ------------------------------------------------------------ */
 const lerp = (a, b, t) => a + (b - a) * t;
 
-function weightedPick(table) {
+function weightedPick(table, rng = Math.random) {
   const total = table.reduce((s, e) => s + e.w, 0);
-  let r = Math.random() * total;
+  let r = rng() * total;
   for (const e of table) { r -= e.w; if (r <= 0) return e.key; }
   return table[table.length - 1].key;
 }
 
-export function buildWave(wave, pacts = {}, difficulty = null, bonus = null, theme = null) {
+export function buildWave(wave, pacts = {}, difficulty = null, bonus = null, theme = null, rng = Math.random) {
   const p = normalizePacts(pacts);
   const d = difficulty || DIFFICULTIES.solar;
   const b = bonus || {};
@@ -647,7 +699,7 @@ export function buildWave(wave, pacts = {}, difficulty = null, bonus = null, the
       entries.push({ type: i % 3 === 0 ? 'wisp' : 'crawler', delay: 4 + i * 0.55, element: pickVariantElement(eventElement, i) });
     }
   } else {
-    eventElement = pickEventElement(wave, d, theme);
+    eventElement = pickEventElement(wave, d, theme, null, rng);
     const total = Math.min(56, Math.round((6 + wave * 1.8) * (1 + density * 0.16) * (d.spawn || 1) * (b.spawn || 1)));
     const pool = [{ key: 'crawler', w: 100 }];
     if (wave >= 2) pool.push({ key: 'wisp', w: Math.min(60, 20 + wave * 4) });
@@ -670,10 +722,10 @@ export function buildWave(wave, pacts = {}, difficulty = null, bonus = null, the
     const duration = Math.min(26, 5 + total * 0.7);
     for (let i = 0; i < total; i++) {
       entries.push({
-        type: biased.length && Math.random() < 0.45 ? weightedPick(biased) : weightedPick(pool),
-        delay: (i / total) * duration + Math.random() * 0.4,
+        type: biased.length && rng() < 0.45 ? weightedPick(biased, rng) : weightedPick(pool, rng),
+        delay: (i / total) * duration + rng() * 0.4,
         element: pickVariantElement(eventElement, i),
-        elite: wave >= 6 && Math.random() < Math.min(0.3, 0.03 + wave * 0.012 + density * 0.012 + (b.eliteBonus || 0)),
+        elite: wave >= 6 && rng() < Math.min(0.3, 0.03 + wave * 0.012 + density * 0.012 + (b.eliteBonus || 0)),
       });
     }
   }
@@ -689,7 +741,7 @@ export function buildWave(wave, pacts = {}, difficulty = null, bonus = null, the
 /* ------------------------------------------------------------
    LANE WAVES — MOBA-style creep waves down every open lane.
    ------------------------------------------------------------ */
-export function buildLaneWave(wave, pacts = {}, openLanes = [0, 1, 2], difficulty = null, bonus = null, theme = null) {
+export function buildLaneWave(wave, pacts = {}, openLanes = [0, 1, 2], difficulty = null, bonus = null, theme = null, rng = Math.random) {
   const p = normalizePacts(pacts);
   const d = difficulty || DIFFICULTIES.solar;
   const b = bonus || {};
@@ -704,7 +756,7 @@ export function buildLaneWave(wave, pacts = {}, openLanes = [0, 1, 2], difficult
   const bossIndex = Math.floor(wave / 5) - 1;
   const eventElement = isBoss
     ? (BOSSES[bossIndex]?.element || null)
-    : pickEventElement(wave, d, theme);
+    : pickEventElement(wave, d, theme, null, rng);
   // Attuned arenas bias their lanes toward the countering elements.
   const counterTypes = (theme ? countersOf(theme) : []).filter(k => ENEMIES[k] && (k === 'crawler'
     || (k === 'wisp' && wave >= 2) || (k === 'spitter' && wave >= 3) || (k === 'brute' && wave >= 4)));
@@ -712,16 +764,16 @@ export function buildLaneWave(wave, pacts = {}, openLanes = [0, 1, 2], difficult
   for (const lane of lanes) {
     for (let i = 0; i < perLane; i++) {
       let type = 'crawler';
-      const roll = Math.random();
+      const roll = rng();
       if (wave >= 2 && roll < Math.min(0.4, 0.08 + wave * 0.03)) type = 'wisp';
       if (wave >= 3 && roll > 0.82) type = 'spitter';
       if (wave >= 4 && roll > 0.66 && roll < 0.8) type = 'brute';
-      if (counterTypes.length && Math.random() < 0.4) type = counterTypes[Math.floor(Math.random() * counterTypes.length)];
+      if (counterTypes.length && rng() < 0.4) type = counterTypes[Math.floor(rng() * counterTypes.length)];
       entries.push({
         type, lane,
-        delay: 1.2 + (i / Math.max(1, perLane)) * duration + Math.random() * 0.5,
+        delay: 1.2 + (i / Math.max(1, perLane)) * duration + rng() * 0.5,
         element: pickVariantElement(eventElement, i),
-        elite: wave >= 6 && Math.random() < Math.min(0.26, 0.02 + wave * 0.009 + (b.eliteBonus || 0)),
+        elite: wave >= 6 && rng() < Math.min(0.26, 0.02 + wave * 0.009 + (b.eliteBonus || 0)),
       });
     }
   }
@@ -729,13 +781,13 @@ export function buildLaneWave(wave, pacts = {}, openLanes = [0, 1, 2], difficult
   // A crowned mini-boss walks a lane every third wave, ahead of the creep.
   if (!isBoss && wave >= 3 && wave % 3 === 0) {
     const mini = MINI_BOSS_KEYS[(Math.floor(wave / 3) - 1 + (d.rank || 0)) % MINI_BOSS_KEYS.length];
-    entries.push({ type: mini, lane: lanes[Math.floor(Math.random() * lanes.length)], delay: 1.6 });
+    entries.push({ type: mini, lane: lanes[Math.floor(rng() * lanes.length)], delay: 1.6 });
   }
 
   // One warden per boss wave, marching down a random open lane.
   if (isBoss) {
     entries.push({
-      type: 'boss', lane: lanes[Math.floor(Math.random() * lanes.length)],
+      type: 'boss', lane: lanes[Math.floor(rng() * lanes.length)],
       delay: 2.2, bossIndex, element: eventElement,
     });
   }
@@ -801,13 +853,15 @@ export function buildDuelWave(wave, pacts = {}, difficulty = null, bonus = null)
   };
 }
 
-// Each wave compounds the previous requirement by 20%. The multiplier is
-// capped at 5x from wave ten: without the cap, wave twenty would ask for
-// 38x base essence and the draft cadence would collapse into a grind wall.
-export const XP_WAVE_CAP = 5;
+// Each wave compounds the previous requirement by 15%, capped at 1.6x from
+// wave five. The old 20% climb capped at 5x asked for 775 essence at wave ten
+// while a wave paid about 130, so the guardian stopped levelling exactly when
+// the horde began compounding — a run reached wave ten with five upgrades.
+export const XP_WAVE_CAP = 1.6;
+const XP_WAVE_STEP = 1.15;
 export function xpToNext(level, wave = 1) {
   const base = 20 + level * 13 + Math.pow(level, 1.5) * 2.4;
-  const waveMult = Math.min(XP_WAVE_CAP, Math.pow(1.2, Math.max(0, wave - 1)));
+  const waveMult = Math.min(XP_WAVE_CAP, Math.pow(XP_WAVE_STEP, Math.max(0, wave - 1)));
   return Math.round(base * waveMult);
 }
 
@@ -930,11 +984,11 @@ export const WAVE_BONUSES = [
 
 export function waveBonusById(id) { return WAVE_BONUSES.find(b => b.id === id) || null; }
 
-export function rollWaveBonus(wave, lastId = null) {
+export function rollWaveBonus(wave, lastId = null, rng = Math.random) {
   if (wave < 2 || wave % 5 === 0) return null;
-  if (Math.random() > 0.42) return null;
+  if (rng() > 0.42) return null;
   const pool = WAVE_BONUSES.filter(b => b.id !== lastId);
-  return pool[Math.floor(Math.random() * pool.length)] || null;
+  return pool[Math.floor(rng() * pool.length)] || null;
 }
 
 /* ------------------------------------------------------------

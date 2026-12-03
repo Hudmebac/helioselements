@@ -1,6 +1,6 @@
 <div align="center">
 
-<sub>B R O W S E R &nbsp; R O G U E L I T E &nbsp; · &nbsp; v 1 . 10 . 0</sub>
+<sub>B R O W S E R &nbsp; R O G U E L I T E &nbsp; · &nbsp; v 1 . 14 . 0</sub>
 
 # ☀ HELIOS ELEMENTS
 
@@ -15,7 +15,7 @@ One tab, no install, no account — a 3D roguelite that runs where you already a
 
 <br/>
 
-<img src="https://img.shields.io/badge/version-1.13.0-f5c26b?style=flat-square&labelColor=141726" alt="version 1.13.0">
+<img src="https://img.shields.io/badge/version-1.14.0-f5c26b?style=flat-square&labelColor=141726" alt="version 1.14.0">
 <img src="https://img.shields.io/badge/touch-ready-67ecff?style=flat-square&labelColor=141726" alt="touch ready">
 <img src="https://img.shields.io/badge/modes-8-67ecff?style=flat-square&labelColor=141726" alt="8 modes">
 <img src="https://img.shields.io/badge/engine-Three.js-8a5cff?style=flat-square&labelColor=141726" alt="Three.js">
@@ -117,6 +117,8 @@ Elements beat the two that follow them around the wheel and are **weak to the tw
 <tr><td><b>⌛ Eclipse Blitz</b></td><td>Twelve waves on a burning clock. Every kill adds time.</td><td>Eclipse Ring</td></tr>
 <tr><td><b>⚔ Warden Duel</b></td><td>Four crowned champions, alone, no escorts. The last is Helios Unbound.</td><td>Warden's Crown</td></tr>
 </table>
+
+**The Daily Dawn** is one seeded Sunforge Siege a day. The horde's plan — the enemy mix, the elites, the lane, the level bonus and the mini-boss rotation — is drawn from today's date on its own seeded stream, so every guardian who plays today meets the same waves in the same order, whatever the frame rate. It pays **×1.25** sunmarks, keeps today's best wave beside its seed, and **Descend Again** retries the same seed. A normal run still rolls its waves live, and particles, jitter and hit rolls are never seeded: the plan is shared, not the fight.
 
 Four difficulties (**Kindled → Solar → Umbral → Hardcore**) restack the horde, your purse and the objective timers. **Eclipse Pacts** add up to twenty more ranks of self-inflicted grief for a richer dawn, and **Skill Runs** close the drafts entirely: no boons, no relics, only mastery — for 60% more sunmarks.
 
@@ -306,6 +308,24 @@ The **Play** button at the top of this README points at the game, and `/site/` r
 ## Changelog
 
 <details open>
+<summary><b>v1.14.0 — The Daily Dawn</b></summary>
+
+- **One seeded siege a day:** the mission screen opens with the **Daily Dawn** — the date, its seed code, today's best wave and a button that starts the day's run. The wave planner draws its enemy mix, elites, lanes, level bonuses and mini-boss rotation from the date on a small seeded stream instead of the frame, so two guardians on the same date meet the same waves in the same order. Particles, enemy jitter, critical rolls and damage all stay live — the plan is shared, the fight is not.
+- **It pays more:** a Daily Dawn run pays **×1.25 sunmarks** on top of every other multiplier, stamped on the results screen. Today's best wave is kept in the save next to the date and the seed, so tomorrow starts clean and the mission card can say how the day is going.
+- **Retry keeps the seed:** **Descend Again** restarts the same daily, **Ascend** starts a new tier without it, and the pause panel, the results screen and the opening toast all name the date, the seed and today's best. Every other mission, difficulty, pact and the Descent itself are untouched, and a normal run still rolls live.
+
+</details>
+
+<details>
+<summary><b>v1.13.3 — Level Ground</b></summary>
+
+- **Drafts keep arriving:** the next level cost 20% more per wave and capped at **five times base from wave ten**, which asked for 775 essence while a wave paid about 130. The guardian stopped levelling exactly when the horde began compounding — a run reached wave ten with five upgrades against enemies four times their opening health. The multiplier now climbs 15% and holds at **1.6× from wave five**, roughly a draft every other wave. Enemy health and density are unchanged, apart from the brute blow below.
+- **Brutes hit softer:** the Obsidian Brute's contact blow drops from **16 to 14**, and an elite brute's ×1.35 carries the same cut. Solar damage logs put almost all of the guardian's own damage on brute contact — 196 from a Tide Obsidian Brute and about 170 across the elites, against 33 from a whole warden — but depth did not follow, because the Sunforge log is led by the **warden's** own blow in fifteen of sixteen runs. Enemy health and density are untouched.
+- **The warden answers softer too:** the Rift Warden's blow drops from **22 to 19** as well. Depth follows, but not on every seed: across eight seeds played twice each on the scripted Solar runs, the average reach rose from **10.3 waves at 22 to 11.6 at 19**. Three seeds went further — one by two waves, two by four to six — three held level, and two finished a single wave short, inside the five-wave spread that repeats of one seed show. The deepest run moved from **12 to 15**, and the warden's share of Sunforge damage fell from about **41% to 33%**, though it still leads in most runs. Mini-boss and horde stats did not move.
+
+</details>
+
+<details>
 <summary><b>v1.13.2 — Clear Glass</b></summary>
 
 - **Hit flashes no longer bleach the model:** the flash used to pin an enemy at one bright emissive value for its whole duration, turning it white under sustained fire and hiding the tracer. It now peaks briefly, decays, and softens on close targets.
@@ -553,7 +573,7 @@ The **Play** button at the top of this README points at the game, and `/site/` r
 ### Roadmap
 
 - [ ] Cloud saves
-- [ ] Daily seed
+- [x] Daily seed
 - [ ] Endless Descent
 - [ ] More wardens
 - [ ] Controller support
@@ -561,6 +581,6 @@ The **Play** button at the top of this README points at the game, and `/site/` r
 <br/>
 
 **Built with** Three.js (MIT) · Cinzel & Inter (OFL) · everything else hand-built — renderer, audio synthesis, UI and lore.<br/>
-<sub>Helios Elements v1.13.0 · no install, no account, no telemetry.</sub>
+<sub>Helios Elements v1.14.0 · no install, no account, no telemetry.</sub>
 
 </div>

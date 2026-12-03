@@ -203,7 +203,7 @@ export const GUIDE = {
         'On a phone or tablet the same three buttons sit under your right thumb, with the Forge and a hold-to-repair button beside them, and a floating stick under the left. Drag anywhere in the lower-left of the arena and the stick appears under your thumb; release and it recentres. Begin Wave appears between waves, and pause lives in the top-right corner.',
         'On a desktop you can play one-handed as well: hold the left mouse button anywhere on the arena and drag. The same ring appears, the guardian follows the drag exactly as it follows a thumb, and letting go stops him. WASD and the mouse still work together, so you can steer with one and nudge with the other.',
         'The camera has three stops: Distant, Close and First person. Scroll the mouse wheel up to pull in and down to pull back out, click the View pill in the top-right, or press V. On a phone or tablet, the View button under Pause shows the current stop and advances on each tap. Close is a fixed closer angle that follows your position but never rotates. First person is a cockpit view — the guardian’s body is hidden behind a framed glass canopy, side pillars, a reticle and an instrument panel that shows the flight controls. The glass tones down arena glare so enemies stay readable up close, and fallen enemies burst away instead of leaving bodies on the ground. In first person W/S move forward and back along the view, while A/D turn the cockpit left and right; there is no strafing in the cockpit. The canopy’s gunsight only fires at what the reticle covers — the ring lights up when a target is locked — and the sealed canopy’s optics pay for the missing strafe with +20% weapon range and +10% critical chance. Distant and Close keep their existing world-axis controls.',
-        `Every wave scatters three glowing arena caches. Walk over one to claim an upgrade: Solar Bloom restores health, Titan Seed makes you larger for a short time with wider shots and pickup reach, War Ember adds temporary damage, and Dawn Mote grants bonus essence. The essence needed for the next level compounds by 20% each wave, then holds at ${XP_WAVE_CAP}× base from wave ten so late drafts still arrive.`,
+        `Every wave scatters three glowing arena caches. Walk over one to claim an upgrade: Solar Bloom restores health, Titan Seed makes you larger for a short time with wider shots and pickup reach, War Ember adds temporary damage, and Dawn Mote grants bonus essence. The essence needed for the next level compounds by 15% each wave, then holds at ${XP_WAVE_CAP}× base from wave five so late drafts still arrive.`,
       ],
       controls: true,
       note: `Every key can be rebound in Settings. The defaults are ${KEYBINDS.map(([k, v]) => k + ' for ' + v.toLowerCase()).slice(0, 4).join('; ')}. Settings → Interface → Touch controls (Auto, On, Off) decides whether the thumb layer appears; Auto turns it on for touch screens.`,
@@ -419,6 +419,28 @@ export const FAQ = [
    ------------------------------------------------------------ */
 export const CHANGELOG = [
   {
+    version: '1.14.0',
+    date: '2026-12-03',
+    title: 'The Daily Dawn',
+    items: [
+      'The mission screen opens with the Daily Dawn: today\'s date, a seed code built from it, today\'s best wave and a single button that starts the day\'s siege. It is always a Sunforge Siege, whatever mission is selected beside it.',
+      'The horde\'s plan is drawn from the date on a small seeded stream: the enemy mix, the elites, the lane every body walks in, the level bonus and the mini-boss rotation come out the same for everyone who plays today, in the same order, instead of depending on the frame the wave began on. Particles, enemy jitter, critical rolls and damage are not seeded, so the plan is shared and the fight is not.',
+      'A Daily Dawn run pays 25% more sunmarks, and today\'s best wave is kept in the save beside the date and the seed. The mission card names the seed and the day\'s best, the opening toast and the pause panel repeat them, and the results screen stamps the date, the seed and a new daily best.',
+      'Descend Again restarts the same daily seed, Ascend leaves it behind for a new tier, and every other mission, difficulty, pact, relic and the Descent itself are untouched. A normal run still rolls its waves live.',
+    ],
+  },
+  {
+    version: '1.13.3',
+    date: '2026-12-03',
+    title: 'Level Ground',
+    items: [
+      'Drafts keep arriving. The essence for the next level compounded 20% a wave and capped at five times base from wave ten, which asked for 775 essence at wave ten while a wave paid about 130 — so the guardian stopped levelling exactly when the horde began compounding, and a run reached wave ten with five upgrades against enemies four times their opening health.',
+      'The wave multiplier now climbs 15% and holds at 1.6x from wave five, roughly a draft every other wave to the last warden. Enemy health and density are unchanged: the late waves still compound, but the guardian now grows with them.',
+      'Brutes hit softer. The Obsidian Brute’s contact blow drops from 16 to 14, and an elite brute carries the same cut. Damage logs from Solar runs put almost all of the guardian’s damage on brute contact — 196 from one Tide Obsidian Brute, about 170 across the elites, against 33 from a whole warden — but depth did not follow, because the Sunforge’s log is led by the warden’s own blow in fifteen of sixteen runs.',
+      'The Rift Warden answers softer too. Its blow drops from 22 to 19 as well, with the brute cut left in place. Depth follows, but not on every seed: across eight seeds played twice each on the scripted Solar runs, the average reach rose from 10.3 waves at 22 to 11.6 at 19. Three seeds went further (one by two waves, two by four to six), three held level, and two finished a single wave short — inside the five-wave spread that repeats of one seed show. The deepest run moved from 12 to 15, and the warden’s share of Sunforge damage fell from about 41% to 33%, though it still leads most logs. Mini-boss and horde stats did not move.',
+    ],
+  },
+  {
     version: '1.13.2',
     date: '2026-11-26',
     title: 'Clear Glass',
@@ -531,7 +553,7 @@ export const CHANGELOG = [
     date: '2026-11-24',
     title: 'The tightening ring',
     items: [
-      `The next level now costs 20% more than the wave before, compounding each wave. The curve caps at ${XP_WAVE_CAP}× base from wave ten, and wave-clear essence rises to 12 + 6 per wave so drafts still arrive at a steady pace through twenty waves.`,
+      'The next level now costs 20% more than the wave before, compounding each wave. The curve caps at 5× base from wave ten, and wave-clear essence rises to 12 + 6 per wave so drafts still arrive at a steady pace through twenty waves.',
       'Relics are rarer: elites have a 5% chance and can only drop one relic per wave, and Sunless Vaults surface every sixth cleared wave instead of every fourth. Wardens still always offer one.',
       'Damage sticks: wave-clear healing falls from 12% to 7% of max health, warden kills heal 9% instead of 15%, and empty relic drafts mend less. Solar Bloom caches and lifesteal matter more.',
       'Objectives ask more: core repairs cost 3 shards for 24%, passive core regen and wave-clear core healing are lower, lane gates have more health, and every mode gets a sharper clock or tougher objective.',

@@ -15,6 +15,7 @@ import {
   CONTROL_ACTIONS, defaultKeys, keyLabel,
   ACHIEVEMENTS, REWARDS, menuDepth, KINDLING, romanTier, CAMERA_VIEWS, HIT_RNG,
   AREA_BONUSES, AREA_BONUS_TUNING,
+  DAILY, dailyDateKey, dailySeed, seededRng, dailyCode,
 } from './data.js';
 import { Player } from './player.js';
 import { EnemyManager } from './enemies.js';
@@ -64,6 +65,11 @@ export class Game {
     this.shards = 0;
     this.victory = false;
     this.ascension = 0;
+    // The Daily Dawn: the date its plan is drawn from, and the seeded stream
+    // the wave planner reads (null on every other run).
+    this.dailyDate = null;
+    this.dailySeedValue = 0;
+    this.waveRng = null;
     this.repairTarget = null;
     this._repairTick = 0;
     this.runId = 0;
@@ -345,10 +351,15 @@ export class Game {
   }
 
   /* ---------------- RUN LIFECYCLE ---------------- */
-  start(formKey, modeKey = 'siege') {
+  start(formKey, modeKey = 'siege', opts = {}) {
     this.teardownRun();
     this.mode = MODES[modeKey] ? modeKey : 'siege';
     this.save.mode = this.mode;
+    // The Daily Dawn plans its horde from today's date, so every guardian who
+    // plays today meets the same waves in the same order.
+    this.dailyDate = opts.daily ? dailyDateKey() : null;
+    this.dailySeedValue = this.dailyDate ? dailySeed(this.dailyDate) : 0;
+    this.waveRng = this.dailyDate ? seededRng(this.dailySeedValue) : null;
     // Menu depth decides how much of the machinery this run is allowed to use.
     const depth = menuDepth(this.save);
     this.difficulty = depth.difficulty ? normalizeDifficulty(this.save.difficulty) : 'solar';
@@ -487,6 +498,9 @@ export class Game {
         resonant ? arenaEl.css : '#ff9a5a'
       );
     }
+    if (this.dailyDate) {
+      this.ui.toast('◷ DAILY DAWN · ' + this.dailyDate + ' · SEED ' + dailyCode(this.dailyDate) + ' · SUNMARKS ×' + DAILY.markMult.toFixed(2), DAILY.css);
+    }
     if (this.skillRun) {
       this.ui.toast(SKILL_RUN.icon + ' SKILL RUN · NO BOONS · NO RELICS · MASTERY ONLY', SKILL_RUN.css);
     }
@@ -573,9 +587,11 @@ export class Game {
 
   restart() {
     const key = this.starterKey || 'ember';
+    // A daily run restarts as the same daily; the seed is rebuilt from the date.
+    const daily = !!this.dailyDate;
     this.ui.hidePause();
     this.ui.hideGameOver();
-    this.start(key, this.mode);
+    this.start(key, this.mode, { daily });
   }
 
   /* A victory is not the end of the run: carry the same guardian, build and
@@ -583,6 +599,9 @@ export class Game {
      time. The mode's objective is rebuilt from scratch for the new tier. */
   ascend() {
     if (!this.victory || this.state !== 'gameover' || !this.player?.alive) return false;
+    // A tier is a new run, not another attempt at today's seed.
+    this.dailyDate = null;
+    this.waveRng = null;
     this.ascension = Math.max(0, this.ascension || 0) + 1;
     this.victory = false;
     this._deathHandled = false;
@@ -735,13 +754,13 @@ export class Game {
   startWave() {
     this.readyTimer = 0;
     const diff = this.difficultyMeta();
-    const bonus = rollWaveBonus(this.wave, this.lastBonusId);
+    const bonus = rollWaveBonus(this.wave, this.lastBonusId, this.waveRng || undefined);
     this.waveBonus = bonus;
     if (bonus) this.lastBonusId = bonus.id;
-    if (this.mode === 'lane') this.wavePlan = buildLaneWave(this.wave, this.pacts, this.openLanes(), diff, bonus, this.arenaElement);
+    if (this.mode === 'lane') this.wavePlan = buildLaneWave(this.wave, this.pacts, this.openLanes(), diff, bonus, this.arenaElement, this.waveRng || undefined);
     else if (this.mode === 'hunt') this.wavePlan = buildHuntWave(this.wave, this.pacts, diff, bonus);
     else if (this.mode === 'duel') this.wavePlan = buildDuelWave(this.wave, this.pacts, diff, bonus);
-    else this.wavePlan = buildWave(this.wave, this.pacts, diff, bonus, this.arenaElement);
+    else this.wavePlan = buildWave(this.wave, this.pacts, diff, bonus, this.arenaElement, this.waveRng || undefined);
     // The caravan is a moving objective, so its raiders need more health to
     // survive the walk long enough to threaten the reliquary.
     if (this.mode === 'escort') {
@@ -2448,7 +2467,8 @@ export class Game {
     const catchUp = priorRuns >= 2 && bestSigilRuns > 0 && priorSigilRuns < bestSigilRuns * 0.5 ? 1.2 : 1;
     const descentRank = Number.isFinite(this.runDescent) ? this.runDescent : this.descentRank();
     const descentMult = 1 + descentRank * DESCENT.markStep;
-    const baseMarks = Math.max(1, Math.floor((1 + reached * 0.35 + (victory ? 4 : 0)) * pactMult * (diff.markMult || 1) * (this.skillRun ? SKILL_RUN.markMult : 1) * descentMult));
+    const dailyMult = this.dailyDate ? DAILY.markMult : 1;
+    const baseMarks = Math.max(1, Math.floor((1 + reached * 0.35 + (victory ? 4 : 0)) * pactMult * (diff.markMult || 1) * (this.skillRun ? SKILL_RUN.markMult : 1) * descentMult * dailyMult));
     const objectiveMarks = Math.max(1, Math.floor(baseMarks * objective.factor));
     let marks = Math.max(1, Math.round(objectiveMarks * catchUp));
 
@@ -2553,6 +2573,18 @@ export class Game {
     const corePct = core?.maxHp ? Math.max(0, core.hp / core.maxHp) : 1;
     const caravanIntegrity = this.caravan?.maxHp ? Math.max(0, this.caravan.hp / this.caravan.maxHp) : 1;
     const progress = this.awardRunProgress({ reached, victory, corePct });
+    // The Daily Dawn keeps today's best wave, and only today's.
+    let dailyBest = 0;
+    let dailyNewBest = false;
+    if (this.dailyDate) {
+      const stored = this.save.daily && typeof this.save.daily === 'object' ? this.save.daily : null;
+      const entry = stored || (this.save.daily = { date: '', best: 0, runs: 0 });
+      if (entry.date !== this.dailyDate) { entry.date = this.dailyDate; entry.best = 0; entry.runs = 0; }
+      entry.runs = Math.max(0, Math.floor(Number(entry.runs) || 0)) + 1;
+      dailyNewBest = reached > (entry.best || 0);
+      entry.best = Math.max(0, Math.floor(Number(entry.best) || 0), reached);
+      dailyBest = entry.best;
+    }
     persist(this.save);
 
     this.pendingRelicDrafts = [];
@@ -2620,6 +2652,9 @@ export class Game {
         descentMult: progress.descentMult,
         ascension: this.ascension || 0,
         tier: romanTier((this.ascension || 0) + 1),
+        daily: this.dailyDate,
+        dailyBest,
+        dailyNewBest,
       });
     }, delay);
   }

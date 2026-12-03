@@ -10,6 +10,7 @@ import {
   DIFFICULTIES, DIFFICULTY_ORDER, normalizeDifficulty, difficultyUnlocked,
   ACHIEVEMENTS, REWARDS, CONTROL_ACTIONS, keyLabel, DESCENT,
   MENU_DEPTHS, MENU_DEPTH_ORDER, menuDepth, KINDLING, romanTier, CAMERA_VIEWS,
+  DAILY, dailyDateKey, dailyCode,
 } from './data.js';
 import { LORE, GUIDE } from './codex.js';
 import { saveText, importSave } from './store.js';
@@ -248,6 +249,19 @@ export class UI {
           <div class="aside">
             Best wave <b data-best-wave>0</b><br><span id="select-goal">Survive 20 waves</span>
           </div>
+        </div>
+        <div class="daily-strip" id="daily-strip">
+          <span class="daily-ico">◷</span>
+          <span class="daily-copy">
+            <em>THE DAILY DAWN · ONE SEED FOR EVERYONE</em>
+            <b id="daily-title">Daily Dawn</b>
+            <span id="daily-desc">One seeded Sunforge Siege. The horde's plan is drawn from today's date.</span>
+          </span>
+          <span class="daily-meta">
+            <span>SEED<b id="daily-seed">—</b></span>
+            <span>TODAY'S BEST<b id="daily-best">0</b></span>
+          </span>
+          <button class="btn primary" data-act="daily">Begin the Daily Dawn</button>
         </div>
         <div class="mode-row" id="mode-row">
           <button class="mode-card selected" data-mode="siege" style="--mc:#f5c26b">
@@ -1007,6 +1021,11 @@ export class UI {
         this.audio.confirm();
         this.game.start(this.selectedElement, this.mode);
         break;
+      case 'daily':
+        // The Daily Dawn is always today's seeded Siege, whatever is selected.
+        this.audio.confirm();
+        this.game.start(this.selectedElement, DAILY.mode, { daily: true });
+        break;
       case 'open-levelup':
         this.audio.ui();
         this.game.openLevelUp();
@@ -1445,6 +1464,30 @@ export class UI {
     this._decorateArenas();
     this._applyDepth();
     this._syncBest();
+    this._renderDaily();
+  }
+
+  /* The Daily Dawn card: today's date, its seed and today's best wave. */
+  _renderDaily() {
+    const key = dailyDateKey();
+    const daily = this.save.daily || {};
+    const today = daily.date === key;
+    const best = today ? (daily.best || 0) : 0;
+    const runs = today ? (daily.runs || 0) : 0;
+    const seedEl = document.getElementById('daily-seed');
+    if (seedEl) seedEl.textContent = dailyCode(key);
+    const bestEl = document.getElementById('daily-best');
+    if (bestEl) bestEl.textContent = best;
+    const titleEl = document.getElementById('daily-title');
+    if (titleEl) titleEl.textContent = 'Daily Dawn · ' + key;
+    const descEl = document.getElementById('daily-desc');
+    if (descEl) {
+      descEl.textContent = runs
+        ? 'Same seed for everyone today · ' + runs + ' attempt' + (runs === 1 ? '' : 's') + ' · sunmarks ×' + DAILY.markMult.toFixed(2)
+        : 'The same waves for every guardian who plays today · sunmarks ×' + DAILY.markMult.toFixed(2);
+    }
+    const btn = document.querySelector('#daily-strip [data-act="daily"]');
+    if (btn) btn.textContent = runs ? 'Play the Daily Again' : 'Begin the Daily Dawn';
   }
 
   /* Menu depth: the same game with more or fewer questions before the fight. */
@@ -2034,7 +2077,8 @@ export class UI {
           <b>Eclipse Blitz</b> — horde waves start with ${BLITZ.waveTime}s on the clock (shorter on harder tiers). Warden waves get their own sunset, scaled to the warden's health. Kills add ${BLITZ.killBonus}s and a felled warden adds ${BLITZ.bossBonus}s.
           Clear ${BLITZ.goalWave} waves before the timer empties. Boss waves still arrive every fifth wave.<br><br>
           <b>Warden Duel</b> — four champions, no escorts, no structures. Each one has ${DUEL.bossHpMult.toFixed(1)}× a normal warden's health and grows tougher each round.
-          Everything you learned about spacing, dashes and surge timing has to carry the run alone.
+          Everything you learned about spacing, dashes and surge timing has to carry the run alone.<br><br>
+          <b>The Daily Dawn</b> is one seeded Sunforge Siege a day. The horde's plan — its enemies, elites, lanes, level bonus and mini-boss rotation — is drawn from today's date, so every guardian who plays today meets the same waves in the same order while the fight itself stays live. It pays ×${DAILY.markMult.toFixed(2)} sunmarks, keeps today's best wave beside its seed, and <b>Descend Again</b> replays the same seed.
         </p>
         <div class="section-label">The Sunforge Siege</div>
         <div class="siege-brief">
@@ -2861,8 +2905,7 @@ export class UI {
     const p = game.player;
     if (!p) return;
     document.getElementById('pause-sub').textContent = `Wave ${game.wave} · ${fmtTime(game.runTime)} · ${game.kills} kills`;
-    document.getElementById('pause-form').textContent = p.form.name.toUpperCase();
-    const build = this._buildPills(p);
+    document.getElementById('pause-form').textContent = p.form.name.toUpperCase();    const build = this._buildPills(p);
     const pacts = this.game.pacts || {};
     const pactsTotal = pactRanks(pacts);
     const diff = DIFFICULTIES[this.game.difficulty] || DIFFICULTIES.solar;
@@ -2882,6 +2925,7 @@ export class UI {
         <span>Reward ×${pactReward(pacts).toFixed(2)} · Marks ×${diff.markMult.toFixed(2)}${this.game.skillRun ? ' ×' + SKILL_RUN.markMult.toFixed(2) : ''}</span>
         ${this.game.skillRun ? `<span style="color:${SKILL_RUN.css};border-color:${SKILL_RUN.css}55">⟡ SKILL RUN · NO DRAFTS · NO RELICS</span>` : ''}
         ${this.game.waveBonus ? `<span style="color:${this.game.waveBonus.css};border-color:${this.game.waveBonus.css}55">${this.game.waveBonus.icon} ${this.game.waveBonus.name}</span>` : ''}
+        ${this.game.dailyDate ? `<span style="color:${DAILY.css};border-color:${DAILY.css}55">◷ DAILY DAWN ${this.game.dailyDate} · SEED ${dailyCode(this.game.dailyDate)}</span>` : ''}
       </div>
       <div class="section-label">Current build</div>
       <div class="build-list">${build}</div>
@@ -3004,6 +3048,7 @@ export class UI {
       ${summary.newDifficultyBest ? `<div class="dawn-catchup" style="color:${diff.css};border-color:${diff.css}44;background:${diff.css}12">NEW ${diff.name.toUpperCase()} RECORD · WAVE ${summary.difficultyBest}</div>` : ''}
       ${summary.catchUp > 1 ? `<div class="dawn-catchup">DAWN'S FAVOR · +20% SUNMARKS FOR A LESS-TRAVELLED SIGIL</div>` : ''}
       ${summary.descent ? `<div class="dawn-catchup" style="color:#ffb066;border-color:#ffb06644;background:#ffb06612">DESCENT ${summary.descent} · NEXT RUN +${Math.round((summary.descentHp - 1) * 100)}% ENEMY HEALTH · +${Math.round((summary.descentDamage - 1) * 100)}% DAMAGE · +${Math.round(summary.descent * DESCENT.markStep * 100)}% SUNMARKS</div>` : ''}
+      ${summary.daily ? `<div class="dawn-catchup" style="color:${DAILY.css};border-color:${DAILY.css}44;background:${DAILY.css}12">◷ DAILY DAWN ${summary.daily} · SEED ${dailyCode(summary.daily)} · TODAY'S BEST ${summary.dailyBest}${summary.dailyNewBest ? ' · NEW DAILY BEST' : ''}</div>` : ''}
       ${newAchievements.length ? `<div class="section-label">New achievements</div><div class="dawn-new">${newAchievements.map(a => `<span><b>${a.name}</b><em>+${a.points}</em></span>`).join('')}</div>` : ''}
       <div class="section-label">Final loadout</div>
       <div class="loadout-grid">${loadout}</div>
