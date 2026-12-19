@@ -1,15 +1,16 @@
 /* ============================================================
    HELIOS ELEMENTS — WINDOWS INSTALLER BUILD
 
-   npm run dist
+   npm run dist                  build, checksum, then upload to the release
+   npm run dist -- --no-publish  build and checksum only
+   npm run dist -- --publish-only  upload the existing downloads/<setup>.exe
 
    Builds HeliosElements-Setup-<version>.exe, copies it to downloads/, writes
    downloads/SHA256SUMS.txt, then uploads the installer to the GitHub Release
    for tag v<version> (the link the game's Download buttons point at).
 
    Publishing needs GITHUB_TOKEN (or GH_TOKEN) with contents: write. Without
-   it the build still finishes and says the upload was skipped. Pass
-   --no-publish to skip the upload on purpose.
+   it the build still finishes and says the upload was skipped.
 
    Code signing is automatic. If the environment carries a certificate,
    electron-builder signs the installer and the app executables with it:
@@ -38,9 +39,11 @@ const DOWNLOADS = path.join(ROOT, 'downloads');
 const SETUP = `HeliosElements-Setup-${VERSION}.exe`;
 const SETUP_PATH = path.join(OUT, SETUP);
 const DEST_PATH = path.join(DOWNLOADS, SETUP);
+const SUMS_PATH = path.join(DOWNLOADS, 'SHA256SUMS.txt');
 
 const token = process.env.GITHUB_TOKEN || process.env.GH_TOKEN || '';
 const noPublish = process.argv.includes('--no-publish');
+const publishOnly = process.argv.includes('--publish-only');
 
 const log = (msg) => console.log('[installer] ' + msg);
 const fail = (msg) => { console.error('[installer] ERROR ' + msg); process.exit(1); };
@@ -67,72 +70,90 @@ if (gameVersion !== VERSION) {
 }
 if (!relOwner || !relRepo) fail('js/data.js is missing RELEASE_OWNER or RELEASE_REPO');
 const relTag = 'v' + VERSION;
-log(`building Helios Elements ${VERSION} for release ${relOwner}/${relRepo}@${relTag}`);
+log(`Helios Elements ${VERSION} for release ${relOwner}/${relRepo}@${relTag}`);
 
-// 2. Signing state, decided before the build so the log is honest about it.
-const certLink = process.env.CSC_LINK || process.env.WIN_CSC_LINK || '';
-const certPass = process.env.CSC_KEY_PASSWORD || process.env.WIN_CSC_KEY_PASSWORD || '';
-const signing = !!certLink;
-const env = { ...process.env };
-if (signing) {
-  // Normalise the WIN_* names into the ones electron-builder reads first.
-  env.CSC_LINK = certLink;
-  if (certPass) env.CSC_KEY_PASSWORD = certPass;
-  if (!/^(https?:|data:|[A-Za-z0-9+/=]{100,})/.test(certLink) && !fs.existsSync(certLink)) {
-    fail(`CSC_LINK points at a file that does not exist: ${certLink}`);
+let buf;
+let sha;
+
+if (publishOnly) {
+  // Re-publish an installer that was already built, without rebuilding it.
+  if (!fs.existsSync(DEST_PATH)) {
+    fail(`nothing to publish: downloads/${SETUP} does not exist; run npm run dist first`);
   }
-  if (!certPass) log('CSC_KEY_PASSWORD is not set — a password-protected certificate will fail to load');
-  log('code signing: ON — electron-builder will sign Setup.exe and the app with the certificate');
+  buf = fs.readFileSync(DEST_PATH);
+  sha = crypto.createHash('sha256').update(buf).digest('hex');
+  log(`publish only: downloads/${SETUP} (${(buf.length / (1024 * 1024)).toFixed(1)} MB) sha256 ${sha}`);
+  let sums = '';
+  try { sums = fs.readFileSync(SUMS_PATH, 'utf8'); } catch (e) { sums = ''; }
+  if (!sums.startsWith(sha + '  ' + SETUP)) {
+    fs.writeFileSync(SUMS_PATH, `${sha}  ${SETUP}\n`);
+    log('downloads/SHA256SUMS.txt did not match the installer; rewrote it');
+  }
 } else {
-  log('code signing: OFF — CSC_LINK is not set; the installer will be unsigned');
-}
+  log(`building Helios Elements ${VERSION}`);
 
-// 3. Build. electron-builder signs automatically when CSC_LINK is in the env.
-if (!fs.existsSync(path.join(ROOT, 'node_modules', 'electron', 'dist'))) {
-  fail('the Electron binary is missing; run: node node_modules/electron/install.js');
-}
-run('npx electron-builder --win nsis --publish never', { env });
-if (!fs.existsSync(SETUP_PATH)) fail(`the build finished without ${SETUP}`);
+  // 2. Signing state, decided before the build so the log is honest about it.
+  const certLink = process.env.CSC_LINK || process.env.WIN_CSC_LINK || '';
+  const certPass = process.env.CSC_KEY_PASSWORD || process.env.WIN_CSC_KEY_PASSWORD || '';
+  const signing = !!certLink;
+  const env = { ...process.env };
+  if (signing) {
+    // Normalise the WIN_* names into the ones electron-builder reads first.
+    env.CSC_LINK = certLink;
+    if (certPass) env.CSC_KEY_PASSWORD = certPass;
+    if (!/^(https?:|data:|[A-Za-z0-9+/=]{100,})/.test(certLink) && !fs.existsSync(certLink)) {
+      fail(`CSC_LINK points at a file that does not exist: ${certLink}`);
+    }
+    if (!certPass) log('CSC_KEY_PASSWORD is not set — a password-protected certificate will fail to load');
+    log('code signing: ON — electron-builder will sign Setup.exe and the app with the certificate');
+  } else {
+    log('code signing: OFF — CSC_LINK is not set; the installer will be unsigned');
+  }
 
-// 4. Verify the signature that actually landed on the file.
-let sigStatus = 'NotSigned';
-let sigSigner = '';
-try {
-  // A temp script file avoids every shell-quoting trap with paths and $ signs.
-  const psFile = path.join(os.tmpdir(), `helios-sigcheck-${process.pid}.ps1`);
-  fs.writeFileSync(psFile,
-    "$s = Get-AuthenticodeSignature -LiteralPath '" + SETUP_PATH.replace(/'/g, "''") + "'\n"
-    + "[pscustomobject]@{ status = [string]$s.Status; signer = [string]$s.SignerCertificate.Subject } | ConvertTo-Json -Compress\n");
-  const json = output(`powershell.exe -NoProfile -ExecutionPolicy Bypass -File "${psFile}"`);
-  fs.rmSync(psFile, { force: true });
-  const parsed = JSON.parse(json.split(/\r?\n/).pop());
-  sigStatus = parsed.status || sigStatus;
-  sigSigner = parsed.signer || '';
-} catch (e) {
-  log('could not read the Authenticode status: ' + e.message);
-}
-if (signing) {
-  if (sigStatus !== 'Valid') fail(`signing was configured but Setup.exe reports ${sigStatus}`);
-  log(`signature: Valid${sigSigner ? ' — ' + sigSigner : ''}`);
-} else {
-  log(`signature: ${sigStatus} (unsigned build)`);
-}
+  // 3. Build. electron-builder signs automatically when CSC_LINK is in the env.
+  if (!fs.existsSync(path.join(ROOT, 'node_modules', 'electron', 'dist'))) {
+    fail('the Electron binary is missing; run: node node_modules/electron/install.js');
+  }
+  run('npx electron-builder --win nsis --publish never', { env });
+  if (!fs.existsSync(SETUP_PATH)) fail(`the build finished without ${SETUP}`);
 
-// 5. Publish to downloads/ next to its checksum.
-fs.mkdirSync(DOWNLOADS, { recursive: true });
-fs.copyFileSync(SETUP_PATH, DEST_PATH);
-const buf = fs.readFileSync(DEST_PATH);
-const sha = crypto.createHash('sha256').update(buf).digest('hex');
-fs.writeFileSync(
-  path.join(DOWNLOADS, 'SHA256SUMS.txt'),
-  `${sha}  ${SETUP}\n`,
-);
-log(`wrote downloads/${SETUP} (${(buf.length / (1024 * 1024)).toFixed(1)} MB)`);
-log(`sha256 ${sha}`);
+  // 4. Verify the signature that actually landed on the file.
+  let sigStatus = 'NotSigned';
+  let sigSigner = '';
+  try {
+    // A temp script file avoids every shell-quoting trap with paths and $ signs.
+    const psFile = path.join(os.tmpdir(), `helios-sigcheck-${process.pid}.ps1`);
+    fs.writeFileSync(psFile,
+      "$s = Get-AuthenticodeSignature -LiteralPath '" + SETUP_PATH.replace(/'/g, "''") + "'\n"
+      + "[pscustomobject]@{ status = [string]$s.Status; signer = [string]$s.SignerCertificate.Subject } | ConvertTo-Json -Compress\n");
+    const json = output(`powershell.exe -NoProfile -ExecutionPolicy Bypass -File "${psFile}"`);
+    fs.rmSync(psFile, { force: true });
+    const parsed = JSON.parse(json.split(/\r?\n/).pop());
+    sigStatus = parsed.status || sigStatus;
+    sigSigner = parsed.signer || '';
+  } catch (e) {
+    log('could not read the Authenticode status: ' + e.message);
+  }
+  if (signing) {
+    if (sigStatus !== 'Valid') fail(`signing was configured but Setup.exe reports ${sigStatus}`);
+    log(`signature: Valid${sigSigner ? ' — ' + sigSigner : ''}`);
+  } else {
+    log(`signature: ${sigStatus} (unsigned build)`);
+  }
 
-if (!signing) {
-  log('This build is unsigned. Windows SmartScreen will show "Windows protected your PC"');
-  log('for downloads it has not seen before; see README "Code signing" for the certificate setup.');
+  // 5. Publish to downloads/ next to its checksum.
+  fs.mkdirSync(DOWNLOADS, { recursive: true });
+  fs.copyFileSync(SETUP_PATH, DEST_PATH);
+  buf = fs.readFileSync(DEST_PATH);
+  sha = crypto.createHash('sha256').update(buf).digest('hex');
+  fs.writeFileSync(SUMS_PATH, `${sha}  ${SETUP}\n`);
+  log(`wrote downloads/${SETUP} (${(buf.length / (1024 * 1024)).toFixed(1)} MB)`);
+  log(`sha256 ${sha}`);
+
+  if (!signing) {
+    log('This build is unsigned. Windows SmartScreen will show "Windows protected your PC"');
+    log('for downloads it has not seen before; see README "Code signing" for the certificate setup.');
+  }
 }
 
 // 6. Publish the installer to the GitHub Release the Download buttons point at.
@@ -165,7 +186,7 @@ async function publishRelease() {
     return res.json();
   };
 
-  let res = await fetch(`${repoUrl}/releases/tags/${relTag}`, { headers });
+  const res = await fetch(`${repoUrl}/releases/tags/${relTag}`, { headers });
   let release;
   if (res.status === 404) {
     release = await ensure(await fetch(`${repoUrl}/releases`, {
