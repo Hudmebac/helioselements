@@ -1,6 +1,6 @@
 <div align="center">
 
-<sub>B R O W S E R &nbsp; &amp; &nbsp; D E S K T O P &nbsp; R O G U E L I T E &nbsp; · &nbsp; v 1 . 16 . 0</sub>
+<sub>B R O W S E R &nbsp; &amp; &nbsp; D E S K T O P &nbsp; R O G U E L I T E &nbsp; · &nbsp; v 1 . 16 . 1</sub>
 
 # ☀ HELIOS ELEMENTS
 
@@ -15,7 +15,7 @@ One tab, or one Setup.exe — a 3D roguelite that runs where you already are. No
 
 <br/>
 
-<img src="https://img.shields.io/badge/version-1.16.0-f5c26b?style=flat-square&labelColor=141726" alt="version 1.16.0">
+<img src="https://img.shields.io/badge/version-1.16.1-f5c26b?style=flat-square&labelColor=141726" alt="version 1.16.1">
 <img src="https://img.shields.io/badge/desktop-Windows%20Setup.exe-73e698?style=flat-square&labelColor=141726" alt="Windows installer">
 <img src="https://img.shields.io/badge/touch-ready-67ecff?style=flat-square&labelColor=141726" alt="touch ready">
 <img src="https://img.shields.io/badge/modes-8-67ecff?style=flat-square&labelColor=141726" alt="8 modes">
@@ -309,19 +309,19 @@ The **Play** button at the top of this README points at the game, and `/site/` r
 <details open>
 <summary><b>Play on the desktop (Windows)</b></summary>
 
-The title screen and **Settings → Desktop app** carry a **Download for Windows** link that points at the installer on the **GitHub Release** for this version: `https://github.com/Hudmebac/helioselements/releases/download/v1.16.0/HeliosElements-Setup-1.16.0.exe`. The desktop app is the same game in a native window: it serves itself from a private `127.0.0.1` port and runs on the machine's graphics card through Electron's Chromium (hardware acceleration stays on and GPU blocklisting is off, so older drivers still render in hardware). No browser, no Node.js and no internet connection are needed. Cloud slots live in `%APPDATA%\Helios Elements\cloud`, outside the install folder, so updates and reinstalls never touch them.
+The title screen and **Settings → Desktop app** carry a **Download for Windows** link that points at the installer on the **GitHub Release** for this version: `https://github.com/Hudmebac/helioselements/releases/download/v1.16.1/HeliosElements-Setup-1.16.1.exe`. The desktop app is the same game in a native window: it serves itself from a private `127.0.0.1` port and runs on the machine's graphics card through Electron's Chromium (hardware acceleration stays on and GPU blocklisting is off, so older drivers still render in hardware). No browser, no Node.js and no internet connection are needed. The port is fixed (the first free one from `47311`, remembered in `%APPDATA%\helios-elements\desktop.json`) because the save is stored per origin — a random port would lose the save on every launch. Saves and cloud slots live in `%APPDATA%\helios-elements`, outside the install folder, so updates and reinstalls never touch them. **F11** or **Alt+Enter** toggles fullscreen (as does **Settings → Fullscreen**), and the Lore page opens inside the app with its images and press kit packaged.
 
 **Install in three steps**
 
-1. Press **Download for Windows** on the title screen or in **Settings → Desktop app**. The browser saves `HeliosElements-Setup-1.16.0.exe` to your Downloads folder.
+1. Press **Download for Windows** on the title screen or in **Settings → Desktop app**. The browser saves `HeliosElements-Setup-1.16.1.exe` to your Downloads folder.
 2. If Windows shows the blue **“Windows protected your PC”** box — *“Make sure you trust Setup.exe before you open it”* — press **More info**, then **Run anyway**. Windows shows this for every app it has not seen enough times before. It is not an error, and it stops appearing once the installer is signed (below) or once enough copies have been downloaded.
 3. The installer opens. Pick the folder (the default is `%LOCALAPPDATA%\Programs\Helios Elements`, and there is no administrator prompt because it installs for your user only), press **Install**, and the installer launches **Helios Elements** for you. A **Play** shortcut is added to the Start menu and the desktop.
 
-**Verify the file (optional):** `downloads/SHA256SUMS.txt` holds the SHA-256 of the installer. In PowerShell, `Get-FileHash .\HeliosElements-Setup-1.16.0.exe -Algorithm SHA256` prints the same value.
+**Verify the file (optional):** `downloads/SHA256SUMS.txt` holds the SHA-256 of the installer. In PowerShell, `Get-FileHash .\HeliosElements-Setup-1.16.1.exe -Algorithm SHA256` prints the same value.
 
 **Build it yourself:** `npm install`, then `npm run desktop` to launch the app from source, or `npm run dist` to build the installer into `dist-desktop/` and copy it (with its checksum) into `downloads/`. The installer name is read from `package.json`; the build fails if it disagrees with `js/data.js`. `npm run icon` regenerates `desktop/icon.ico`. On newer npm versions Electron's binary step can be skipped; if `npm run desktop` says Electron is missing, run `node node_modules/electron/install.js` once.
 
-> **Hosting the download:** the installer is about 116 MB — over GitHub's 100 MB per-file limit for a git repository — so it is published as a **GitHub Release asset** (release assets allow up to 2 GB) and is never committed. The Download buttons build their link in `js/data.js` from `RELEASE_OWNER`, `RELEASE_REPO`, `RELEASE_TAG` (`v<version>`) and `INSTALLER_FILE`. `npm run dist` uploads the installer to the release for that tag when `GITHUB_TOKEN` (or `GH_TOKEN`) is set with `contents: write`: it creates the release if the tag has none yet, replaces an asset with the same name, and attaches the build. Without a token it only builds and prints `publish: skipped`; `npm run dist -- --no-publish` skips the upload on purpose, and `npm run dist -- --publish-only` uploads an installer that is already in `downloads/` without rebuilding it. `downloads/*.exe` is gitignored; `downloads/SHA256SUMS.txt` is committed and served by the site.
+> **Hosting the download:** the installer is about 130 MB — over GitHub's 100 MB per-file limit for a git repository — so it is published as a **GitHub Release asset** (release assets allow up to 2 GB) and is never committed. The Download buttons build their link in `js/data.js` from `RELEASE_OWNER`, `RELEASE_REPO`, `RELEASE_TAG` (`v<version>`) and `INSTALLER_FILE`. `npm run dist` uploads the installer to the release for that tag when `GITHUB_TOKEN` (or `GH_TOKEN`) is set with `contents: write`: it creates the release if the tag has none yet, replaces an asset with the same name, and attaches the build. Without a token it only builds and prints `publish: skipped`; `npm run dist -- --no-publish` skips the upload on purpose, and `npm run dist -- --publish-only` uploads an installer that is already in `downloads/` without rebuilding it. `downloads/*.exe` is gitignored; `downloads/SHA256SUMS.txt` is committed and served by the site.
 
 ### Code signing
 
@@ -355,13 +355,25 @@ When `CSC_LINK` is set, `npm run dist` builds the installer and **electron-build
 ## Changelog
 
 <details open>
+<summary><b>v1.16.1 — The Desktop, Held</b></summary>
+
+- **The desktop save now survives a restart.** Playtesting the installed app showed that quitting and reopening it started from an empty save, with the cloud slot unlinked and the prologue playing again: each launch served the game on a random `127.0.0.1` port, and browser storage is kept per port. The shell now uses a fixed port (the first free one from `47311`, remembered in `%APPDATA%\helios-elements\desktop.json`), so the save, settings, records and cloud link carry over. Verified by playing a run, closing the app and reopening it on the same port.
+- **Fullscreen works in the app.** F11 or Alt+Enter fills the screen from anywhere, and **Settings → Fullscreen** adds a toggle that works in the browser too. Before this, F11 did nothing in the desktop window because the menu that normally binds it is removed.
+- **The Lore page is complete inside the app.** The packaged app shipped without the `marketing/` images, so the Lore hero picture and the press-kit links were broken; they are packaged now (the 43 MB source video stays out).
+- **Coming back from Lore stays in desktop mode.** The Lore page's **Play** link returns to `../`, which dropped `?desktop=1`, so the app suddenly offered **Download for Windows** to itself and showed browser-only notes. Desktop mode is now also read from the Electron user agent, which no navigation can lose.
+- **The defeat screen no longer claims victory.** It showed the **VICTORY** badge, the **SOLAR** pill and the **Ascend** button on a loss because a layered `.pill`/`.btn` display rule beat the `hidden` attribute; an unlayered `[hidden] { display: none !important; }` restores it. The run ended on a real loss at wave 4 in the playtest and the results screen is now clean.
+- **Cloud slots on the desktop are described honestly.** In the app a slot is a backup kept on this PC (`%APPDATA%\helios-elements\cloud`), not something another machine can fetch; the Settings note says so. A live run is pushed to the slot as you play, and the final records are pushed once the run ends. The README's `%APPDATA%` path is corrected to the real folder name, `helios-elements`.
+
+</details>
+
+<details>
 <summary><b>v1.16.0 — The Desktop Dawn</b></summary>
 
 - **Play in the browser, or download the app.** The title screen now opens with a choice: **Play in Browser** and **Download for Windows**, in the title column — never in the bottom-right badge corner. The welcome screen and **Settings → Desktop app** carry the same download link, and the desktop app hides it because it is already installed and running there.
 - **One Setup.exe, three clicks.** `HeliosElements-Setup-1.16.0.exe` is a native Windows installer built from the same files the browser runs. It asks for a folder (default `%LOCALAPPDATA%\Programs\Helios Elements`, no administrator prompt), adds a **Play** shortcut to the Start menu and the desktop, and launches the app when it finishes. The app is Electron with hardware acceleration on, serves itself from a private `127.0.0.1` port, and needs no browser, no Node.js and no internet.
 - **The Windows warning, answered.** A new installer has no download reputation yet, so Windows shows “Windows protected your PC” and *“Make sure you trust Setup.exe before you open it”*. The game now tells the player exactly what to press (**More info → Run anyway**) in the title note, in Settings, and in the README, and ships a SHA-256 checksum beside the installer. The real cure is code signing, and the build is wired for it: set `CSC_LINK` and `CSC_KEY_PASSWORD` and `npm run dist` signs Setup.exe and the app, timestamps them, and fails the build if the signature is not `Valid`. No certificate, no problem — the build still completes and says it is unsigned.
 - **The download lives on a GitHub Release.** The installer is 116 MB, over GitHub's 100 MB file limit for a git repository, so it is attached to release `v1.16.0` and the Download buttons point straight at the release asset; the `.exe` is gitignored, the checksum is committed. `npm run dist` creates the release if needed and uploads the build when `GITHUB_TOKEN` is set.
-- **Saves are separate per place.** The desktop app keeps its save and cloud slots in `%APPDATA%\Helios Elements`, so installing, updating or reinstalling never loses progress, and the browser save stays where it was. Export/import still moves a save between the two.
+- **Saves are separate per place.** The desktop app keeps its save and cloud slots in `%APPDATA%\helios-elements`, so installing, updating or reinstalling never loses progress, and the browser save stays where it was. Export/import still moves a save between the two.
 
 </details>
 
@@ -657,6 +669,6 @@ When `CSC_LINK` is set, `npm run dist` builds the installer and **electron-build
 <br/>
 
 **Built with** Three.js (MIT) · Cinzel & Inter (OFL) · everything else hand-built — renderer, audio synthesis, UI and lore.<br/>
-<sub>Helios Elements v1.16.0 · play in the browser or install on Windows · no account, no telemetry.</sub>
+<sub>Helios Elements v1.16.1 · play in the browser or install on Windows · no account, no telemetry.</sub>
 
 </div>

@@ -57,6 +57,11 @@ export class UI {
     this._lastHud = {};
     this._build();
     this._bind();
+    // Keep the Settings "Fullscreen" toggle in step with F11 and the browser.
+    document.addEventListener('fullscreenchange', () => {
+      const scr = document.getElementById('screen-settings');
+      if (scr && scr.classList.contains('active')) this._renderSettings();
+    });
   }
 
   /* ============================================================
@@ -1094,6 +1099,9 @@ export class UI {
         break;
       case 'cloud-link':
         this._cloudLink();
+        break;
+      case 'fullscreen':
+        this._toggleFullscreen();
         break;
       case 'cloud-copy':
         this._cloudCopy();
@@ -2225,6 +2233,15 @@ export class UI {
     this._renderSettings();
   }
 
+  /* Works in the browser and in the desktop shell: the Fullscreen API fills
+     the screen in both, and the desktop shell's F11 runs the same call. */
+  _toggleFullscreen() {
+    try {
+      if (document.fullscreenElement) document.exitFullscreen?.();
+      else document.documentElement.requestFullscreen?.()?.catch?.(() => {});
+    } catch (e) { /* the browser may refuse outside a gesture */ }
+  }
+
   async _cloudCopyKey() {
     const cloud = this.cloud;
     if (!cloud?.key) return;
@@ -2412,7 +2429,7 @@ export class UI {
     const cloudLine = !cloud
       ? 'Cloud saves are not available in this build.'
       : !cloud.linked
-        ? 'Not linked. A slot carries this guardian and any live run to another tab.'
+        ? (DESKTOP_APP ? 'Not linked. A slot keeps a copy of this guardian on this PC.' : 'Not linked. A slot carries this guardian and any live run to another tab.')
         : cloud.status === 'locked'
           ? 'Protected slot · this device holds no write key, so it cannot overwrite it.'
           : cloud.status === 'error'
@@ -2476,6 +2493,10 @@ export class UI {
           ${['low', 'medium', 'high'].map(q => `<button class="${s.quality === q ? 'on' : ''}" data-quality="${q}">${q}</button>`).join('')}
         </div>
       </div>
+      <div class="settings-row">
+        <div class="label"><b>Fullscreen</b><span>${DESKTOP_APP ? 'F11 or Alt+Enter does the same' : 'F11 does the same in most browsers'}</span></div>
+        <button class="toggle ${typeof document !== 'undefined' && document.fullscreenElement ? 'on' : ''}" data-act="fullscreen" aria-label="Toggle fullscreen"></button>
+      </div>
 
       <div class="settings-subhead">Controls</div>
       <p class="settings-note">Click a key, then press the key you want. Esc cancels. A key already in use is released from its old action.</p>
@@ -2500,14 +2521,14 @@ export class UI {
       <div class="save-import" id="save-import" hidden>
         <textarea id="save-import-text" spellcheck="false" placeholder="Paste a Helios Elements save here…"></textarea>
         <div class="save-import-foot">
-          <span class="settings-note" id="save-import-msg">Importing replaces the progress in this browser.</span>
+          <span class="settings-note" id="save-import-msg">${DESKTOP_APP ? 'Importing replaces the progress on this PC.' : 'Importing replaces the progress in this browser.'}</span>
           <button class="btn small" data-act="save-import-run">Import save</button>
         </div>
       </div>
       <input type="file" id="save-file-input" accept="application/json,.json,.txt" hidden>
 
       <div class="settings-subhead">Cloud saves</div>
-      <p class="settings-note">A slot is one short code. Enter it in another tab or another machine and the guardian, the records and a run in progress travel with it — no account, no email.</p>
+      <p class="settings-note">${DESKTOP_APP ? 'A slot is a backup kept on this PC, in the helios-elements folder under %APPDATA% — beside the game save, not sent anywhere.' : 'A slot is one short code. Enter it in another tab or another machine and the guardian, the records and a run in progress travel with it — no account, no email.'}</p>
       <div class="cloud-card${cloud?.linked ? ' on' : ''}">
         ${cloud?.linked ? `
           <div class="cloud-row">

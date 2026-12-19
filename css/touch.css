@@ -4,6 +4,11 @@
    Loaded after the layered sheets, so these rules win unlayered.
    ============================================================ */
 
+/* The hidden attribute must beat every layered display rule. Without this,
+   the defeat screen showed the VICTORY badge, the SOLAR pill and the Ascend
+   button, because .pill and .btn set display inside cascade layers. */
+[hidden] { display: none !important; }
+
 /* ---------------- THE LAYER ---------------- */
 .touch {
   position: absolute; inset: 0; z-index: 24;

@@ -248,10 +248,15 @@ export class CloudSaves {
   /* Push the live run on a slow beat so another tab can pick it up. */
   start() {
     if (this._timer) return;
+    this._lastState = this.game?.state;
     this._timer = setInterval(() => {
       if (this.sandbox || !this.linked) return;
-      const live = this.game?.state === 'playing' || this.game?.state === 'paused';
-      if (live) this.push();
+      const state = this.game?.state;
+      // Push while a run is live, and once more when it ends, so the slot
+      // carries the final records and drops the finished run.
+      const ended = state === 'gameover' && this._lastState !== 'gameover';
+      this._lastState = state;
+      if (state === 'playing' || state === 'paused' || ended) this.push();
     }, 6000);
   }
 

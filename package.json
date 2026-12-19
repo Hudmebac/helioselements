@@ -1,6 +1,6 @@
 {
   "name": "helios-elements",
-  "version": "1.16.0",
+  "version": "1.16.1",
   "private": true,
   "type": "module",
   "description": "An elemental survival roguelite. Forge the sun. Hold the dark.",
@@ -31,6 +31,8 @@
       "css/**/*",
       "js/**/*",
       "lore/**/*",
+      "marketing/**/*",
+      "!marketing/*.webm",
       "server.js",
       "desktop/main.js",
       "desktop/icon.ico",

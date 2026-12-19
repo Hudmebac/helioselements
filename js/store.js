@@ -6,10 +6,11 @@ const KEY = 'helios.elements.save.v1';
 // records freely while the real save stays untouched.
 export const SANDBOX = typeof window !== 'undefined'
   && new URLSearchParams(window.location.search).has('sandbox');
-// The desktop shell opens the game with ?desktop=1. Download links hide there,
-// and the title screen says where the player is instead.
+// The desktop shell opens the game with ?desktop=1, and Electron is always in
+// the user agent. Both count, so returning from the in-app Lore page (which
+// links to "../" and drops the query) still knows it is the desktop app.
 export const DESKTOP_APP = typeof window !== 'undefined'
-  && new URLSearchParams(window.location.search).has('desktop');
+  && (new URLSearchParams(window.location.search).has('desktop') || /Electron/i.test(navigator.userAgent || ''));
 if (DESKTOP_APP && typeof document !== 'undefined') document.documentElement.classList.add('desktop');
 
 export function defaultSave() {
