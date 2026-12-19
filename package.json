@@ -1,10 +1,73 @@
 {
   "name": "helios-elements",
-  "version": "1.7.6",
+  "version": "1.16.0",
   "private": true,
   "type": "module",
   "description": "An elemental survival roguelite. Forge the sun. Hold the dark.",
+  "author": "Helios Elements",
+  "main": "desktop/main.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "desktop": "electron .",
+    "icon": "node desktop/make-icon.mjs",
+    "dist": "node scripts/build-installer.mjs"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.helioselements.desktop",
+    "productName": "Helios Elements",
+    "copyright": "Copyright © 2026 Helios Elements",
+    "compression": "maximum",
+    "artifactName": "HeliosElements-Setup-${version}.${ext}",
+    "directories": {
+      "output": "dist-desktop",
+      "buildResources": "desktop"
+    },
+    "files": [
+      "index.html",
+      "css/**/*",
+      "js/**/*",
+      "lore/**/*",
+      "server.js",
+      "desktop/main.js",
+      "desktop/icon.ico",
+      "package.json"
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "desktop/icon.ico",
+      "signtoolOptions": {
+        "signingHashAlgorithms": [
+          "sha256"
+        ],
+        "rfc3161TimeStampServer": "http://timestamp.digicert.com"
+      }
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Helios Elements",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "installerIcon": "desktop/icon.ico",
+      "uninstallerIcon": "desktop/icon.ico",
+      "installerHeaderIcon": "desktop/icon.ico",
+      "artifactName": "HeliosElements-Setup-${version}.${ext}"
+    }
   }
 }

@@ -419,6 +419,25 @@ export const FAQ = [
    ------------------------------------------------------------ */
 export const CHANGELOG = [
   {
+    version: '1.16.0',
+    date: '2026-12-04',
+    title: 'The Desktop Dawn',
+    items: [
+      'Play in the browser, or download the app. The title screen opens with a choice — Play in Browser, and Download for Windows — in the title column, clear of the bottom-right badge corner. The welcome screen and Settings → Desktop app carry the same link, and the desktop app hides it.',
+      'One Setup.exe, three clicks. The Windows installer asks for a folder (no administrator prompt), adds a Play shortcut to the Start menu and the desktop, and launches the app when it finishes. The app is the same game in a native window, running on the machine’s graphics card, offline, with no browser or Node.js needed. Saves and cloud slots live in %APPDATA%\\Helios Elements, so updates never touch them.',
+      'The Windows warning, answered. A new installer has no download reputation, so Windows shows “Windows protected your PC”; the game now says to press More info → Run anyway, and ships a SHA-256 checksum next to the installer. The build is wired for code signing: set CSC_LINK and CSC_KEY_PASSWORD and npm run dist signs Setup.exe and the app, timestamps them, and fails unless the signature is Valid. Without a certificate it still builds, and says it is unsigned.',
+    ],
+  },
+  {
+    version: '1.15.1',
+    date: '2026-12-03',
+    title: 'Keyed Slots',
+    items: [
+      'A cloud slot is now keyed. The code still reads a slot, which is what lets another tab or another machine pick up the guardian, but every write must carry the write key that claimed it. The key is minted when the slot is created, stays on that device unless you press Copy key, and the server keeps only a SHA-256 of it, so a code alone can read and merge but never overwrite.',
+      'Linking a protected slot from a machine without the key pulls and merges as usual, then reports the slot as protected and asks for the key. Use key turns that device into a writer; a wrong key is refused and the slot is left untouched. Keep a copy of the key before switching machines, because a lost key leaves the slot readable and read-only.',
+    ],
+  },
+  {
     version: '1.15.0',
     date: '2026-12-03',
     title: 'The Aegis Mends',

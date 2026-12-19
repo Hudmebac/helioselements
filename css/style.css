@@ -1447,4 +1447,29 @@ body.tc-on .cockpit-dash { display: none; }
 /* The view pill sits under the top-right icon row, not inside it, so the
    camera control never squeezes the shard, kindle and weapon chips. */
 .hud > .view-btn { top: 70px; right: 18px; }
+
+/* ============================================================
+   DOWNLOAD CHOICE — Play in browser, or take the desktop app home.
+   The choice sits in the title column, never in the bottom-right badge corner.
+   ============================================================ */
+.title-choice { margin-top: 42px; display: grid; gap: 9px; width: min(320px, 78vw); }
+.menu-btn.download {
+  background: linear-gradient(120deg, rgba(20, 44, 34, .72), rgba(8, 18, 16, .6));
+  border-color: rgba(143, 230, 160, .28); color: #d9ffe2;
+}
+.menu-btn.download .arr { color: #8fe6a0; opacity: .9; }
+.menu-btn.download:hover { border-color: rgba(143, 230, 160, .55); background: linear-gradient(120deg, rgba(24, 56, 42, .85), rgba(10, 22, 18, .7)); }
+.title-choice + .menu { margin-top: 12px; }
+.title-choice-note {
+  margin-top: 12px; width: min(360px, 82vw); text-align: center;
+  font-size: 9px; line-height: 1.65; letter-spacing: .06em; color: var(--muted);
+}
+a.btn { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+.desktop-card a { color: var(--gold-hi); }
+.desktop-card .cloud-meta b { color: var(--gold-hi); }
+.desktop-card .cloud-code { font-size: 9px; letter-spacing: .04em; }
+@media (max-height: 560px) {
+  .title-choice { margin-top: 14px; }
+  .title-choice-note { display: none; }
+}
 body.tc-on .hud > .view-btn { display: none; }

@@ -23,3 +23,8 @@ marketing/*.webm
 
 # Cloud save slots written by the local server
 .cloud/
+
+# Desktop build output (the installer is published as a GitHub Release asset;
+# only downloads/SHA256SUMS.txt is committed)
+dist-desktop/
+downloads/*.exe

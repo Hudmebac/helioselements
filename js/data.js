@@ -3,7 +3,17 @@
    Elements, fusions, enemies, boons and wave composition.
    ============================================================ */
 
-export const VERSION = '1.15.0';
+export const VERSION = '1.16.0';
+
+/* Windows desktop installer. It is too large to live in the git repo (116 MB,
+   over GitHub's 100 MB file limit), so it is published as a GitHub Release
+   asset: `npm run dist` uploads it to the release for RELEASE_TAG. */
+export const RELEASE_OWNER = 'Hudmebac';
+export const RELEASE_REPO = 'helioselements';
+export const RELEASE_TAG = 'v' + VERSION;
+export const INSTALLER_FILE = `HeliosElements-Setup-${VERSION}.exe`;
+export const INSTALLER_HREF = `https://github.com/${RELEASE_OWNER}/${RELEASE_REPO}/releases/download/${RELEASE_TAG}/${INSTALLER_FILE}`;
+export const INSTALLER_SIZE = '116 MB';
 
 /* Three camera stops, from the whole ring to the guardian's own eyes. */
 export const CAMERA_VIEWS = [

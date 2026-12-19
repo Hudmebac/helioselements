@@ -8,6 +8,7 @@
 import { normalizeSave } from './store.js';
 
 const CODE_KEY = 'helios.elements.cloud.code';
+const KEY_KEY = 'helios.elements.cloud.key';
 const SYMBOLS = 'ACDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const CLOUD_API = '/api/cloud';
 
@@ -20,6 +21,31 @@ export function storeCloudCode(code) {
     if (code) localStorage.setItem(CODE_KEY, code);
     else localStorage.removeItem(CODE_KEY);
   } catch (e) { /* storage may be disabled */ }
+}
+
+/* The code reads the slot; this key is the only thing that can write it. It
+   stays on the device that created the slot unless the player copies it. */
+export function loadCloudKey() {
+  try { return localStorage.getItem(KEY_KEY) || ''; } catch (e) { return ''; }
+}
+
+export function storeCloudKey(key) {
+  try {
+    if (key) localStorage.setItem(KEY_KEY, key);
+    else localStorage.removeItem(KEY_KEY);
+  } catch (e) { /* storage may be disabled */ }
+}
+
+export function newCloudKey() {
+  const bytes = new Uint8Array(16);
+  if (typeof crypto !== 'undefined' && crypto.getRandomValues) crypto.getRandomValues(bytes);
+  else for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+export function normalizeCloudKey(input) {
+  const raw = String(input || '').trim().toLowerCase();
+  return /^[a-f0-9]{16,64}$/.test(raw) ? raw : '';
 }
 
 export function normalizeCloudCode(input) {
@@ -108,7 +134,10 @@ export class CloudSaves {
     this.ui = ui;
     this.sandbox = sandbox;
     this.code = loadCloudCode();
+    this.key = loadCloudKey();
     this.status = this.code ? 'linked' : 'off';
+    this.needsKey = false;
+    this.protectedSlot = false;
     this.at = 0;
     this.lastError = '';
     this._timer = null;
@@ -117,12 +146,28 @@ export class CloudSaves {
 
   get linked() { return !!this.code; }
 
-  link(input) {
+  link(input, { claim = false } = {}) {
     const code = normalizeCloudCode(input) || newCloudCode();
     this.code = code;
     storeCloudCode(code);
+    if (claim) {
+      this.key = newCloudKey();
+      storeCloudKey(this.key);
+    }
+    this.needsKey = false;
     this.status = 'linked';
     return code;
+  }
+
+  /* Paste the write key on a second device to let it sync an existing slot. */
+  attachKey(input) {
+    const key = normalizeCloudKey(input);
+    if (!key) return false;
+    this.key = key;
+    storeCloudKey(key);
+    this.needsKey = false;
+    this.status = 'linked';
+    return true;
   }
 
   unlink() {
@@ -134,13 +179,21 @@ export class CloudSaves {
 
   async _request(method, payload) {
     if (!this.code) throw new Error('no code');
+    const headers = {};
+    if (payload) headers['Content-Type'] = 'application/json';
+    if (this.key) headers['x-cloud-key'] = this.key;
     const res = await fetch(CLOUD_API + '?code=' + encodeURIComponent(this.code), {
       method,
-      headers: payload ? { 'Content-Type': 'application/json' } : undefined,
+      headers,
       body: payload ? JSON.stringify(payload) : undefined,
       cache: 'no-store',
     });
     if (res.status === 404) return null;
+    if (res.status === 401 || res.status === 403) {
+      const err = new Error('locked');
+      err.status = res.status;
+      throw err;
+    }
     if (!res.ok) throw new Error('cloud ' + res.status);
     return res.json();
   }
@@ -154,13 +207,17 @@ export class CloudSaves {
       this.status = 'linked';
       if (!slot) { this.at = 0; return null; }
       this.at = slot.at || 0;
+      this.protectedSlot = !!slot.protected;
+      // Reading never needs the key; writing a protected slot does.
+      this.needsKey = !!slot.protected && !this.key;
       if (merge && slot.save) {
         const merged = mergeSaves(this.save, slot.save);
         Object.assign(this.save, merged);
       }
       return slot;
     } catch (err) {
-      this.status = 'error';
+      this.status = err.status ? 'locked' : 'error';
+      this.needsKey = err.status === 401 || err.status === 403;
       this.lastError = String(err.message || err);
       return null;
     } finally {
@@ -179,7 +236,8 @@ export class CloudSaves {
       this.at = Date.now();
       return true;
     } catch (err) {
-      this.status = 'error';
+      this.status = err.status ? 'locked' : 'error';
+      this.needsKey = err.status === 401 || err.status === 403;
       this.lastError = String(err.message || err);
       return false;
     } finally {

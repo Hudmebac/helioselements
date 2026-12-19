@@ -5,6 +5,7 @@
 
 import {
   ELEMENTS, FUSIONS, ENEMIES, BOSSES, BOONS, KEYBINDS, RARITY, VERSION,
+  INSTALLER_FILE, INSTALLER_HREF, INSTALLER_SIZE,
   MODES, ARENAS, DEFENSES, SIEGE, LANE, HUNT, ESCORT, RITUAL, BLITZ, DUEL, RELICS, RELIC_SLOTS, PACTS, pactRanks, pactReward, WARDS, wardSummaryFor, WEAPON_RANK, WARD_MAX_RANK,
   WAVE_BONUSES, SKILL_RUN, WEAPONS, applyWeapon, strongAgainst, weakTo,
   DIFFICULTIES, DIFFICULTY_ORDER, normalizeDifficulty, difficultyUnlocked,
@@ -13,8 +14,8 @@ import {
   DAILY, dailyDateKey, dailyCode,
 } from './data.js';
 import { LORE, GUIDE } from './codex.js';
-import { saveText, importSave } from './store.js';
-import { normalizeCloudCode } from './cloud.js';
+import { saveText, importSave, DESKTOP_APP } from './store.js';
+import { normalizeCloudCode, normalizeCloudKey } from './cloud.js';
 
 const fmtTime = (s) => {
   const m = Math.floor(s / 60);
@@ -221,9 +222,13 @@ export class UI {
           <div class="eyebrow">An elemental survival roguelite</div>
           <h1 class="logo"><span class="a">HELIOS</span><span class="b">ELEMENTS</span></h1>
           <p class="tagline">Forge the sun. Hold the dark.</p>
-          <div class="title-badge">The Harmony Update · adaptive element scores, rebindable keys & the Helios prologue</div>
+          <div class="title-badge">The Desktop Dawn · play in the browser or install on Windows</div>
+          <div class="title-choice">
+            <button class="menu-btn primary" data-act="play">${DESKTOP_APP ? 'Play' : 'Play in Browser'} <span class="arr">→</span></button>
+            ${DESKTOP_APP ? '' : `<a class="menu-btn download" href="${INSTALLER_HREF}" download="${INSTALLER_FILE}">Download for Windows <span class="arr">↓</span></a>`}
+          </div>
+          <p class="title-choice-note">${DESKTOP_APP ? 'Desktop app · runs offline on this PC’s graphics card' : `Browser: nothing to install. Windows: one Setup.exe (${INSTALLER_SIZE}), pick a folder, then Play from the Start menu.`}</p>
           <nav class="menu">
-            <button class="menu-btn primary" data-act="play">Begin the Descent <span class="arr">→</span></button>
             <button class="menu-btn" data-act="codex">Dawn Codex <span class="arr">✦</span></button>
             <button class="menu-btn" data-act="settings">Settings <span class="arr">✦</span></button>
             <button class="menu-btn" data-act="credits">Credits <span class="arr">✦</span></button>
@@ -440,6 +445,7 @@ export class UI {
           <div class="welcome-actions">
             <button class="btn primary big" data-act="welcome-enter">Enter the Arena</button>
             <button class="btn" data-act="credits">Credits</button>
+            ${DESKTOP_APP ? '' : `<a class="btn" href="${INSTALLER_HREF}" download="${INSTALLER_FILE}">Download for Windows</a>`}
             <button class="btn ghost" data-act="welcome-skip">Skip</button>
           </div>
           <div class="welcome-hint">Press any key, or tap Enter the Arena · replay this prologue from Settings</div>
@@ -1091,6 +1097,12 @@ export class UI {
         break;
       case 'cloud-copy':
         this._cloudCopy();
+        break;
+      case 'cloud-copy-key':
+        this._cloudCopyKey();
+        break;
+      case 'cloud-key':
+        this._cloudKey();
         break;
       case 'cloud-push':
         this._cloudPush();
@@ -2181,10 +2193,10 @@ export class UI {
   async _cloudNew() {
     const cloud = this.cloud;
     if (!cloud) return;
-    cloud.link('');
+    cloud.link('', { claim: true });
     const ok = await cloud.push();
     if (ok) this.audio.confirm(); else this.audio.error();
-    this.toast(ok ? 'CLOUD SLOT ' + cloud.code + ' CREATED' : 'COULD NOT REACH THE CLOUD', ok ? '#8fe6a0' : '#ff8a52');
+    this.toast(ok ? 'CLOUD SLOT ' + cloud.code + ' CREATED · IT IS KEYED TO THIS DEVICE' : 'COULD NOT REACH THE CLOUD', ok ? '#8fe6a0' : '#ff8a52');
     this._renderSettings();
   }
 
@@ -2204,7 +2216,50 @@ export class UI {
     const ok = await cloud.push();
     this._applyCloudSave();
     if (ok) this.audio.confirm(); else this.audio.error();
-    this.toast(ok ? (slot ? 'SLOT MERGED · ' + cloud.code : 'SLOT ' + cloud.code + ' LINKED') : 'COULD NOT REACH THE CLOUD', ok ? '#8fe6a0' : '#ff8a52');
+    this.toast(
+      ok ? (slot ? 'SLOT MERGED · ' + cloud.code : 'SLOT ' + cloud.code + ' LINKED')
+        : slot ? 'SLOT IS PROTECTED · PASTE ITS WRITE KEY TO SYNC HERE'
+          : 'COULD NOT REACH THE CLOUD',
+      ok ? '#8fe6a0' : '#ff8a52'
+    );
+    this._renderSettings();
+  }
+
+  async _cloudCopyKey() {
+    const cloud = this.cloud;
+    if (!cloud?.key) return;
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(cloud.key);
+      ok = true;
+    } catch (e) { ok = false; }
+    if (!ok) {
+      const ta = document.createElement('textarea');
+      ta.value = cloud.key;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      ta.remove();
+    }
+    this.audio.ui();
+    this.toast(ok ? 'WRITE KEY COPIED · KEEP IT PRIVATE' : 'WRITE KEY · ' + cloud.key, ok ? '#8fe6a0' : '#ffd98a');
+  }
+
+  async _cloudKey() {
+    const cloud = this.cloud;
+    if (!cloud) return;
+    const input = document.getElementById('cloud-key-input');
+    const key = normalizeCloudKey(input?.value || '');
+    if (!key || !cloud.attachKey(key)) {
+      this.audio.error();
+      this.toast('THAT IS NOT A WRITE KEY', '#ff8a52');
+      return;
+    }
+    const ok = await cloud.push();
+    if (ok) this.audio.confirm(); else this.audio.error();
+    this.toast(ok ? 'KEY ACCEPTED · THIS DEVICE CAN SYNC THE SLOT' : 'THAT KEY WAS REFUSED', ok ? '#8fe6a0' : '#ff8a52');
     this._renderSettings();
   }
 
@@ -2358,9 +2413,11 @@ export class UI {
       ? 'Cloud saves are not available in this build.'
       : !cloud.linked
         ? 'Not linked. A slot carries this guardian and any live run to another tab.'
-        : cloud.status === 'error'
-          ? 'Sync failed · ' + (cloud.lastError || 'the server did not answer')
-          : cloudAt ? 'Synced ' + cloudAt : 'Linked, not synced yet';
+        : cloud.status === 'locked'
+          ? 'Protected slot · this device holds no write key, so it cannot overwrite it.'
+          : cloud.status === 'error'
+            ? 'Sync failed · ' + (cloud.lastError || 'the server did not answer')
+            : cloudAt ? 'Synced ' + cloudAt : 'Linked, not synced yet';
     body.innerHTML = `
       <div class="settings-subhead">Audio</div>
       <div class="settings-row">
@@ -2431,7 +2488,7 @@ export class UI {
       </div>
 
       <div class="settings-subhead">Save</div>
-      <p class="settings-note">Progress lives in this browser only. Export a copy before clearing site data, or import one to restore it or move to another machine.</p>
+      <p class="settings-note">${DESKTOP_APP ? 'Progress lives on this PC only. Export a copy before moving to another machine, or import one to restore it.' : 'Progress lives in this browser only. Export a copy before clearing site data, or import one to restore it or move to another machine.'}</p>
       <div class="settings-row">
         <div class="label"><b>Export progress</b><span>Copy the save text, or download a save file</span></div>
         <div class="seg"><button data-act="save-copy">Copy</button><button data-act="save-download">Download</button></div>
@@ -2455,10 +2512,16 @@ export class UI {
         ${cloud?.linked ? `
           <div class="cloud-row">
             <code class="cloud-code" id="cloud-code">${cloud.code}</code>
-            <button class="btn small" data-act="cloud-copy">Copy</button>
+            <button class="btn small" data-act="cloud-copy">Copy code</button>
+            ${cloud.key ? '<button class="btn small" data-act="cloud-copy-key">Copy key</button>' : ''}
             <button class="btn small" data-act="cloud-forget">Forget</button>
           </div>
           <div class="cloud-meta">${cloudLine}</div>
+          ${cloud.needsKey ? `
+          <div class="cloud-row">
+            <input class="cloud-input" id="cloud-key-input" maxlength="64" placeholder="PASTE THE WRITE KEY" spellcheck="false" autocomplete="off">
+            <button class="btn small" data-act="cloud-key">Use key</button>
+          </div>` : ''}
           <div class="seg cloud-actions">
             <button data-act="cloud-push">Push now</button>
             <button data-act="cloud-pull">Pull now</button>
@@ -2470,6 +2533,18 @@ export class UI {
             <button class="btn small" data-act="cloud-new">New slot</button>
           </div>
           <div class="cloud-meta">${cloudLine}</div>`}
+      </div>
+
+      <div class="settings-subhead">Desktop app</div>
+      <div class="cloud-card desktop-card${DESKTOP_APP ? ' on' : ''}">
+        ${DESKTOP_APP ? `
+          <div class="cloud-meta">You are playing the desktop app — it runs offline on this PC’s graphics card, with no browser needed.</div>` : `
+          <div class="cloud-row">
+            <a class="btn small desktop-dl" href="${INSTALLER_HREF}" download="${INSTALLER_FILE}">Download Setup.exe</a>
+            <code class="cloud-code">${INSTALLER_FILE}</code>
+          </div>
+          <div class="cloud-meta">${INSTALLER_SIZE} · Windows 10/11, 64-bit · choose your install folder · adds a Play shortcut to the Start menu and the desktop · no browser and no internet needed.</div>
+          <div class="cloud-meta">If Windows shows “Windows protected your PC”, press <b>More info</b> then <b>Run anyway</b>. <a href="downloads/SHA256SUMS.txt" target="_blank" rel="noopener">SHA-256 checksum</a> · <a href="https://github.com/Hudmebac/helioselements#play-on-the-desktop-windows" target="_blank" rel="noopener">Install guide</a></div>`}
       </div>
 
       <div class="settings-subhead">Story</div>

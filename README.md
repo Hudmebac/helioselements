@@ -1,13 +1,13 @@
 <div align="center">
 
-<sub>B R O W S E R &nbsp; R O G U E L I T E &nbsp; · &nbsp; v 1 . 15 . 0</sub>
+<sub>B R O W S E R &nbsp; &amp; &nbsp; D E S K T O P &nbsp; R O G U E L I T E &nbsp; · &nbsp; v 1 . 16 . 0</sub>
 
 # ☀ HELIOS ELEMENTS
 
 **Forge the sun. Hold the dark.**
 
 Six sigils. Five fusions. Eight arenas that want you dead.<br/>
-One tab, no install, no account — a 3D roguelite that runs where you already are.
+One tab, or one Setup.exe — a 3D roguelite that runs where you already are. No account, no telemetry.
 
 <a href="https://hudmebac.github.io/helioselements/"><img src="https://img.shields.io/badge/%E2%96%B6%20PLAY%20IT-now-ff8a3d?style=for-the-badge&labelColor=0b0d17" alt="Play Helios Elements" height="38"></a>
 <a href="#how-to-play"><img src="https://img.shields.io/badge/HOW%20TO%20PLAY-9%20keys-f5c26b?style=for-the-badge&labelColor=0b0d17" alt="How to play" height="38"></a>
@@ -15,7 +15,8 @@ One tab, no install, no account — a 3D roguelite that runs where you already a
 
 <br/>
 
-<img src="https://img.shields.io/badge/version-1.15.0-f5c26b?style=flat-square&labelColor=141726" alt="version 1.15.0">
+<img src="https://img.shields.io/badge/version-1.16.0-f5c26b?style=flat-square&labelColor=141726" alt="version 1.16.0">
+<img src="https://img.shields.io/badge/desktop-Windows%20Setup.exe-73e698?style=flat-square&labelColor=141726" alt="Windows installer">
 <img src="https://img.shields.io/badge/touch-ready-67ecff?style=flat-square&labelColor=141726" alt="touch ready">
 <img src="https://img.shields.io/badge/modes-8-67ecff?style=flat-square&labelColor=141726" alt="8 modes">
 <img src="https://img.shields.io/badge/engine-Three.js-8a5cff?style=flat-square&labelColor=141726" alt="Three.js">
@@ -120,7 +121,7 @@ Elements beat the two that follow them around the wheel and are **weak to the tw
 
 **The Daily Dawn** is one seeded Sunforge Siege a day. The horde's plan — the enemy mix, the elites, the lane, the level bonus and the mini-boss rotation — is drawn from today's date on its own seeded stream, so every guardian who plays today meets the same waves in the same order, whatever the frame rate. It pays **×1.25** sunmarks, keeps today's best wave beside its seed, and **Descend Again** retries the same seed. A normal run still rolls its waves live, and particles, jitter and hit rolls are never seeded: the plan is shared, not the fight.
 
-**Cloud saves** are a code, not an account. **Settings → Cloud saves** creates a slot code; type the same code in another tab or another machine and the guardian, its records and a run in progress travel with it. Linking a slot merges both sides first — every record takes the better one — and only then writes back, so linking can never blind-overwrite a slot. While a run is live the slot is refreshed every few seconds, and **Resume cloud run** restores it at the wave it reached; a daily replays its seed up to that wave, so the horde that arrives is the horde the first tab would have met.
+**Cloud saves** are a code, not an account. **Settings → Cloud saves** creates a slot code; type the same code in another tab or another machine and the guardian, its records and a run in progress travel with it. A slot is **keyed**: the code reads it, the write key that claimed it is the only thing that can change it, so knowing a code is never enough to overwrite someone else's guardian. Linking merges both sides first — every record takes the better one — and then writes with the key, so a code alone can pull and never blind-overwrite. While a run is live the slot is refreshed every few seconds, and **Resume cloud run** restores it at the wave it reached; a daily replays its seed up to that wave, so the horde that arrives is the horde the first tab would have met.
 
 Four difficulties (**Kindled → Solar → Umbral → Hardcore**) restack the horde, your purse and the objective timers. **Eclipse Pacts** add up to twenty more ranks of self-inflicted grief for a richer dawn, and **Skill Runs** close the drafts entirely: no boons, no relics, only mastery — for 60% more sunmarks.
 
@@ -305,11 +306,74 @@ The **Play** button at the top of this README points at the game, and `/site/` r
 
 </details>
 
+<details open>
+<summary><b>Play on the desktop (Windows)</b></summary>
+
+The title screen and **Settings → Desktop app** carry a **Download for Windows** link that points at the installer on the **GitHub Release** for this version: `https://github.com/Hudmebac/helioselements/releases/download/v1.16.0/HeliosElements-Setup-1.16.0.exe`. The desktop app is the same game in a native window: it serves itself from a private `127.0.0.1` port and runs on the machine's graphics card through Electron's Chromium (hardware acceleration stays on and GPU blocklisting is off, so older drivers still render in hardware). No browser, no Node.js and no internet connection are needed. Cloud slots live in `%APPDATA%\Helios Elements\cloud`, outside the install folder, so updates and reinstalls never touch them.
+
+**Install in three steps**
+
+1. Press **Download for Windows** on the title screen or in **Settings → Desktop app**. The browser saves `HeliosElements-Setup-1.16.0.exe` to your Downloads folder.
+2. If Windows shows the blue **“Windows protected your PC”** box — *“Make sure you trust Setup.exe before you open it”* — press **More info**, then **Run anyway**. Windows shows this for every app it has not seen enough times before. It is not an error, and it stops appearing once the installer is signed (below) or once enough copies have been downloaded.
+3. The installer opens. Pick the folder (the default is `%LOCALAPPDATA%\Programs\Helios Elements`, and there is no administrator prompt because it installs for your user only), press **Install**, and the installer launches **Helios Elements** for you. A **Play** shortcut is added to the Start menu and the desktop.
+
+**Verify the file (optional):** `downloads/SHA256SUMS.txt` holds the SHA-256 of the installer. In PowerShell, `Get-FileHash .\HeliosElements-Setup-1.16.0.exe -Algorithm SHA256` prints the same value.
+
+**Build it yourself:** `npm install`, then `npm run desktop` to launch the app from source, or `npm run dist` to build the installer into `dist-desktop/` and copy it (with its checksum) into `downloads/`. The installer name is read from `package.json`; the build fails if it disagrees with `js/data.js`. `npm run icon` regenerates `desktop/icon.ico`. On newer npm versions Electron's binary step can be skipped; if `npm run desktop` says Electron is missing, run `node node_modules/electron/install.js` once.
+
+> **Hosting the download:** the installer is about 116 MB — over GitHub's 100 MB per-file limit for a git repository — so it is published as a **GitHub Release asset** (release assets allow up to 2 GB) and is never committed. The Download buttons build their link in `js/data.js` from `RELEASE_OWNER`, `RELEASE_REPO`, `RELEASE_TAG` (`v<version>`) and `INSTALLER_FILE`. `npm run dist` uploads the installer to the release for that tag when `GITHUB_TOKEN` (or `GH_TOKEN`) is set with `contents: write`: it creates the release if the tag has none yet, replaces an asset with the same name, and attaches the build. Without a token it only builds and prints `publish: skipped`; `npm run dist -- --no-publish` skips the upload on purpose. `downloads/*.exe` is gitignored; `downloads/SHA256SUMS.txt` is committed and served by the site.
+
+### Code signing
+
+Signing is wired into the build but no certificate is stored in this repo. `scripts/build-installer.mjs` reads these environment variables:
+
+| Variable | Meaning |
+| --- | --- |
+| `CSC_LINK` | Path to your `.pfx` or `.p12` code-signing certificate (a base64 copy or an https URL works too). `WIN_CSC_LINK` is also read. |
+| `CSC_KEY_PASSWORD` | The certificate password. `WIN_CSC_KEY_PASSWORD` is also read. |
+
+When `CSC_LINK` is set, `npm run dist` builds the installer and **electron-builder signs `Setup.exe` and the bundled `Helios Elements.exe` with that certificate**, RFC 3161 timestamps them (DigiCert, so the signature stays valid after the certificate expires), then the script checks the file with `Get-AuthenticodeSignature` and fails unless it reports `Valid`. With no `CSC_LINK`, the same command builds unsigned and prints `code signing: OFF`.
+
+**Steps once you have a certificate**
+
+1. Get a code-signing certificate from a certificate authority (this repo does not buy or bundle one). Export it as a password-protected `.pfx`: from `certmgr.msc` (Personal → Certificates → your certificate → All Tasks → Export), or with `certutil -p <password> -user -exportPFX My <thumbprint> codesign.pfx`.
+2. Keep the `.pfx` **outside the project folder**. It is a secret: never commit it, never paste it into the game's site folder.
+3. In the shell that builds, set the two variables and run the build:
+   ```powershell
+   $env:CSC_LINK = "C:\keys\helioselements-codesign.pfx"
+   $env:CSC_KEY_PASSWORD = "<password>"
+   npm run dist
+   ```
+   Git Bash: `CSC_LINK=/c/keys/helioselements-codesign.pfx CSC_KEY_PASSWORD='<password>' npm run dist`
+4. The log ends with `signature: Valid — CN=...`, then `published asset: https://github.com/Hudmebac/helioselements/releases/download/v<version>/HeliosElements-Setup-<version>.exe` once the upload finishes (set `GITHUB_TOKEN` as described under *Hosting the download*). Commit the updated `downloads/SHA256SUMS.txt` and push; the Download buttons already point at that release tag.
+5. What the signature changes on the player's machine: Explorer's file properties show your name under **Digital Signatures**, and Windows SmartScreen stops warning once the certificate has reputation. A standard (OV) certificate builds that reputation over the first weeks of downloads; an **EV** certificate clears the warning immediately.
+
+</details>
+
 ---
 
 ## Changelog
 
 <details open>
+<summary><b>v1.16.0 — The Desktop Dawn</b></summary>
+
+- **Play in the browser, or download the app.** The title screen now opens with a choice: **Play in Browser** and **Download for Windows**, in the title column — never in the bottom-right badge corner. The welcome screen and **Settings → Desktop app** carry the same download link, and the desktop app hides it because it is already installed and running there.
+- **One Setup.exe, three clicks.** `HeliosElements-Setup-1.16.0.exe` is a native Windows installer built from the same files the browser runs. It asks for a folder (default `%LOCALAPPDATA%\Programs\Helios Elements`, no administrator prompt), adds a **Play** shortcut to the Start menu and the desktop, and launches the app when it finishes. The app is Electron with hardware acceleration on, serves itself from a private `127.0.0.1` port, and needs no browser, no Node.js and no internet.
+- **The Windows warning, answered.** A new installer has no download reputation yet, so Windows shows “Windows protected your PC” and *“Make sure you trust Setup.exe before you open it”*. The game now tells the player exactly what to press (**More info → Run anyway**) in the title note, in Settings, and in the README, and ships a SHA-256 checksum beside the installer. The real cure is code signing, and the build is wired for it: set `CSC_LINK` and `CSC_KEY_PASSWORD` and `npm run dist` signs Setup.exe and the app, timestamps them, and fails the build if the signature is not `Valid`. No certificate, no problem — the build still completes and says it is unsigned.
+- **The download lives on a GitHub Release.** The installer is 116 MB, over GitHub's 100 MB file limit for a git repository, so it is attached to release `v1.16.0` and the Download buttons point straight at the release asset; the `.exe` is gitignored, the checksum is committed. `npm run dist` creates the release if needed and uploads the build when `GITHUB_TOKEN` is set.
+- **Saves are separate per place.** The desktop app keeps its save and cloud slots in `%APPDATA%\Helios Elements`, so installing, updating or reinstalling never loses progress, and the browser save stays where it was. Export/import still moves a save between the two.
+
+</details>
+
+<details>
+<summary><b>v1.15.1 — Keyed Slots</b></summary>
+
+- **A cloud slot can now only be written by the device that claimed it.** The code still reads a slot — that is what lets another tab or another machine pick up the guardian — but every write must carry the **write key** minted when the slot was created. The key stays on that device unless you press **Copy key**, and the server keeps only a **SHA-256** of it, so a stolen slot file cannot be replayed as a key. Knowing a code is now enough to read and merge, never to overwrite.
+- **A read-only device is told so.** Linking a protected slot from a machine without the key pulls and merges normally, then reports the slot as protected and asks for the key; **Use key** turns that device into a writer. A wrong key is refused, and the slot on the server is untouched. Keeping a copy of the key — **Copy key** — is what lets a second machine write; a lost key leaves the slot readable but read-only.
+
+</details>
+
+<details>
 <summary><b>v1.15.0 — The Aegis Mends</b></summary>
 
 - **Holding the core now mends you.** Playing the Daily Dawn by hand made the trade plain: body-blocking the breach was the only way to keep the horde off the Sunforge, and it cost health the run never got back — two Solar runs fell at waves four and five with no way to recover — while kiting kept the guardian alive and left the core to die. Standing in the Aegis now restores **5% of maximum health a second** (6 HP a second at 120), so defending the core is a loop rather than a slow one-way trade. It is not free: a surrounded guardian still takes far more than it mends, and the ring only helps while the core is up. The Aegis pill now reads **MENDING**, measured at +6.1 HP a second inside the ring and 0 outside it.
@@ -585,6 +649,7 @@ The **Play** button at the top of this README points at the game, and `/site/` r
 
 - [x] Cloud saves
 - [x] Daily seed
+- [x] Windows desktop app and installer
 - [ ] Endless Descent
 - [ ] More wardens
 - [ ] Controller support
@@ -592,6 +657,6 @@ The **Play** button at the top of this README points at the game, and `/site/` r
 <br/>
 
 **Built with** Three.js (MIT) · Cinzel & Inter (OFL) · everything else hand-built — renderer, audio synthesis, UI and lore.<br/>
-<sub>Helios Elements v1.15.0 · no install, no account, no telemetry.</sub>
+<sub>Helios Elements v1.16.0 · play in the browser or install on Windows · no account, no telemetry.</sub>
 
 </div>
