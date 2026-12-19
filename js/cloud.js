@@ -142,6 +142,7 @@ export class CloudSaves {
     this.lastError = '';
     this._timer = null;
     this._busy = false;
+    this.available = true;
   }
 
   get linked() { return !!this.code; }
@@ -188,6 +189,14 @@ export class CloudSaves {
       body: payload ? JSON.stringify(payload) : undefined,
       cache: 'no-store',
     });
+    const type = res.headers.get('content-type') || '';
+    if (!type.includes('json')) {
+      // A static host (GitHub Pages) has no slot store and answers with a page.
+      this.available = false;
+      const err = new Error('no server');
+      err.static = true;
+      throw err;
+    }
     if (res.status === 404) return null;
     if (res.status === 401 || res.status === 403) {
       const err = new Error('locked');
@@ -243,6 +252,17 @@ export class CloudSaves {
     } finally {
       this._busy = false;
     }
+  }
+
+  /* True when /api/cloud answers with JSON. A static host answers with HTML. */
+  async probe() {
+    try {
+      const res = await fetch(CLOUD_API, { cache: 'no-store' });
+      this.available = (res.headers.get('content-type') || '').includes('json');
+    } catch (e) {
+      this.available = false;
+    }
+    return this.available;
   }
 
   /* Push the live run on a slow beat so another tab can pick it up. */

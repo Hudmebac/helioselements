@@ -302,7 +302,7 @@ Then open **http://localhost:8091** for the game and **http://localhost:8091/lor
 
 The repo root is already a working static site, so **Settings → Pages → Deploy from a branch → `main` / `/ (root)`** serves the game at <https://hudmebac.github.io/helioselements/> and the lore site at `/lore/`.
 
-The **Play** button at the top of this README points at the game, and `/site/` redirects to `/lore/` for anyone holding an old link.
+The **Play** button at the top of this README points at the game, and `/site/` redirects to `/lore/` for anyone holding an old link. A `.nojekyll` file at the root keeps Pages from running the files through Jekyll. Cloud save slots need the local server (`npm start`) or the desktop app — a static host has no place to keep them — so on Pages the Settings page says they are off.
 
 </details>
 

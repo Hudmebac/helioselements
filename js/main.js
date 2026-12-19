@@ -48,6 +48,10 @@ try {
   const cloud = new CloudSaves({ save, game, ui, sandbox: SANDBOX });
   ui.cloud = cloud;
   cloud.start();
+  // On a static host there is no slot store; let the open Settings page say so.
+  cloud.probe().then(() => {
+    if (document.getElementById('screen-settings')?.classList.contains('active')) ui._renderSettings?.();
+  });
   if (cloud.linked) {
     cloud.pull().then((slot) => {
       if (!slot) return;

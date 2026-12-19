@@ -2428,7 +2428,9 @@ export class UI {
     const cloudAt = cloud?.at ? new Date(cloud.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
     const cloudLine = !cloud
       ? 'Cloud saves are not available in this build.'
-      : !cloud.linked
+      : cloud.available === false
+        ? 'Cloud saves need the local server (npm start) or the Windows app; they are off on this static site.'
+        : !cloud.linked
         ? (DESKTOP_APP ? 'Not linked. A slot keeps a copy of this guardian on this PC.' : 'Not linked. A slot carries this guardian and any live run to another tab.')
         : cloud.status === 'locked'
           ? 'Protected slot · this device holds no write key, so it cannot overwrite it.'
@@ -2547,7 +2549,8 @@ export class UI {
             <button data-act="cloud-push">Push now</button>
             <button data-act="cloud-pull">Pull now</button>
             <button data-act="cloud-resume">Resume cloud run</button>
-          </div>` : `
+          </div>` : cloud?.available === false ? `
+          <div class="cloud-meta">${cloudLine}</div>` : `
           <div class="cloud-row">
             <input class="cloud-input" id="cloud-code-input" maxlength="14" placeholder="PASTE A CODE" spellcheck="false" autocomplete="off">
             <button class="btn small" data-act="cloud-link">Link</button>
